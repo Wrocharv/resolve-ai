@@ -25,6 +25,9 @@ Decisão do negócio: o fornecedor paga uma taxa fixa quando o cliente o escolhe
 
 **Testado**
 - 12 testes novos no banco (83 no total), 89 unitários, 16 de navegador, build.
+- Teste real no Supabase (29/11, depois do SQL colado), com contas de teste apagadas no fim:
+  - Taxa zero: cobrança "dispensada" e telefone/WhatsApp liberados ao cliente na hora.
+  - Taxa de R$ 15 na categoria (ligada só durante o teste e restaurada): cobrança "pendente", telefone escondido, aviso para o cliente e valor para o fornecedor; o fornecedor não consegue marcar a própria taxa como paga; depois que a equipe marca como paga, o contato aparece.
 
 **Atenção**
 - Enquanto o pagamento online (Fase 2) não existir, se a taxa for ligada acima de zero, a equipe precisa cobrar e marcar como paga manualmente.
