@@ -9,9 +9,24 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos e testados no Supabase real; convites de membros e Google pendentes |
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
 | 5. Fornecedores | Pendente |
-| 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
+| 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas e testadas com a IA real e o Supabase real |
 | 7. Oportunidades, propostas e chat | Pendente |
 | 8. Admin básico e prontidão | Pendente |
+
+## 2026-11-29: teste com a IA real
+
+**Testado com a IA real (Claude) e o Supabase real** (conta e pedido de teste apagados no fim)
+- `POST /api/assistente` com 4 pedidos em português, cada um respondido em 4 a 6 segundos, com o JSON estruturado completo e válido:
+  - Eletricista (4 tomadas e chuveiro, até R$ 300): serviço, Elétrica, quantidade 4, orçamento máximo 300, 3 perguntas úteis (voltagem do chuveiro, ponto elétrico).
+  - Vazamento de gás no botijão (emergência): urgência imediata, sem perguntas, aviso de segurança mandando ligar 193, não acender fogo nem mexer em interruptores e sair do local.
+  - 50 cadeiras de plástico para a igreja: produto, Móveis, quantidade 50, entrega, prazo de 15 dias.
+  - Encanador (vazamento na pia, até R$ 200), pelo navegador.
+- Fluxo completo no navegador: pedido digitado, cartão da IA, "Publicar" sem login leva ao login, o link de acesso volta com o pedido intacto, a publicação grava em `requests` ligada à categoria Hidráulica e a Rio Verde, abre o detalhe e aparece em "Minhas solicitações".
+
+**Pontos de melhoria observados**
+- A IA pergunta a cidade quando a pessoa só diz o bairro; no piloto, dá para assumir Rio Verde.
+- O bairro informado ("Vila Borges") fica só nos detalhes; a coluna `bairro` ainda não é preenchida.
+- "Amanhã de manhã" foi classificado como urgência "esta semana"; dá para ajustar o prompt.
 
 ## 2026-11-29: teste no Supabase real
 
@@ -27,7 +42,6 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 - Sair encerra a sessão.
 
 **Ainda não testado**
-- IA real (a chave ainda não chega ao ambiente de testes).
 - Envio do e-mail de login de verdade: depende do endereço público do site, cadastrado no Supabase.
 
 **Limitação encontrada**
