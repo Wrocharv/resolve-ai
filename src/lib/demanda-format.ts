@@ -1,13 +1,13 @@
 import type { Demanda } from "@/lib/ai/schema";
 
-const TIPO: Record<Demanda["tipo"], string> = {
+export const TIPO: Record<Demanda["tipo"], string> = {
   produto: "Produto",
   servico: "Serviço",
   produto_e_servico: "Produto e serviço",
   projeto: "Projeto",
 };
 
-const URGENCIA: Record<NonNullable<Demanda["urgencia"]>, string> = {
+export const URGENCIA: Record<NonNullable<Demanda["urgencia"]>, string> = {
   imediata: "Imediata",
   hoje: "Hoje",
   esta_semana: "Esta semana",
@@ -15,7 +15,7 @@ const URGENCIA: Record<NonNullable<Demanda["urgencia"]>, string> = {
   sem_pressa: "Sem pressa",
 };
 
-const MODALIDADE: Record<NonNullable<Demanda["modalidade"]>, string> = {
+export const MODALIDADE: Record<NonNullable<Demanda["modalidade"]>, string> = {
   presencial: "Presencial",
   remoto: "Remoto",
   entrega: "Entrega",

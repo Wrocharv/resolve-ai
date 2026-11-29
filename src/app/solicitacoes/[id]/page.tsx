@@ -3,13 +3,16 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
+import { propostasDaSolicitacao } from "@/lib/propostas/dados";
+import { dataCurta, linkWhatsApp, reais, telefoneFormatado } from "@/lib/propostas/formato";
+import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
 import { ROTULO_STATUS } from "@/lib/solicitacoes/rotulos";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { BotaoAceitar } from "./aceitar";
 
 export const metadata: Metadata = { title: "Solicitação" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["params"] }) {
   const { id } = await params;
@@ -23,12 +26,17 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   // A RLS garante que só a organização dona enxerga a solicitação.
   const { data: s } = await supabase
     .from("requests")
-    .select("id, resumo, descricao_original, status, categoria_sugerida, urgencia, quantidade, quantidade_unidade, orcamento_min, orcamento_max, prazo, modalidade, detalhes, created_at, cities(nome)")
+    .select(
+      "id, resumo, descricao_original, status, categoria_sugerida, urgencia, quantidade, quantidade_unidade, orcamento_min, orcamento_max, prazo, modalidade, detalhes, created_at, cities(nome)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!s) notFound();
 
-  const detalhes = (s.detalhes ?? {}) as { localizacao_informada?: string | null; detalhes_tecnicos?: string[] };
+  const detalhes = (s.detalhes ?? {}) as {
+    localizacao_informada?: string | null;
+    detalhes_tecnicos?: string[];
+  };
   const relacao = s.cities as unknown as { nome: string } | { nome: string }[] | null;
   const cidade = Array.isArray(relacao) ? relacao[0]?.nome : relacao?.nome;
   const linhas = [
@@ -75,11 +83,124 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
         <p className="mt-1 whitespace-pre-line text-muted">{s.descricao_original}</p>
       </div>
 
-      <p className="mt-5 text-sm text-muted">
-        Seu pedido está registrado. Ele será enviado aos fornecedores compatíveis assim que o cadastro de fornecedores
-        for aberto na sua região. As propostas aparecerão aqui.
-      </p>
+      <Propostas supabase={supabase} solicitacaoId={s.id} status={s.status} />
     </article>
+  );
+}
+
+type Cliente = NonNullable<Awaited<ReturnType<typeof criarClienteServidor>>>;
+
+async function Propostas({
+  supabase,
+  solicitacaoId,
+  status,
+}: {
+  supabase: Cliente;
+  solicitacaoId: string;
+  status: string;
+}) {
+  let dados: Awaited<ReturnType<typeof propostasDaSolicitacao>>;
+  try {
+    dados = await propostasDaSolicitacao(supabase, solicitacaoId);
+  } catch (erro) {
+    console.error("[solicitacao] falha ao carregar propostas", erro);
+    return (
+      <p role="alert" className="mt-5 text-danger">
+        Não foi possível carregar as propostas agora.
+      </p>
+    );
+  }
+  const { propostas, avisados } = dados;
+  const aberto = status === "publicada" || status === "em_negociacao";
+  const marcas = destaques(propostas);
+  const hoje = new Date().toISOString().slice(0, 10);
+
+  return (
+    <section className="mt-6 border-t border-border pt-5">
+      <h2 className="text-lg font-bold">Propostas</h2>
+      {!propostas.length && (
+        <p className="mt-2 text-sm text-muted">
+          {avisados === 0
+            ? "Ainda não há fornecedor aprovado para esta categoria na sua cidade. Seu pedido fica registrado e vai para os novos fornecedores aprovados nos próximos 30 dias."
+            : `Seu pedido foi enviado para ${avisados} ${avisados === 1 ? "fornecedor" : "fornecedores"}. As propostas aparecem aqui assim que chegarem.`}
+        </p>
+      )}
+      {!!propostas.length && (
+        <>
+          <p className="mt-1 text-sm text-muted">
+            {propostas.length} de {avisados} {avisados === 1 ? "fornecedor respondeu" : "fornecedores responderam"}.
+            Ordenadas do menor para o maior preço.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {propostas.map((p) => (
+              <li
+                key={p.id}
+                className={`rounded-2xl border p-4 ${p.status === "aceita" ? "border-primary bg-surface-muted" : "border-border"}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold">{p.fornecedor_nome}</p>
+                    <p className="text-xs text-muted">
+                      {p.fornecedor_pessoa === "juridica" ? "Empresa" : "Profissional"} · na plataforma desde{" "}
+                      {dataCurta.format(new Date(p.fornecedor_desde))}
+                      {p.fornecedor_atende_emergencia && " · atende urgências"}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xl font-extrabold">{reais.format(Number(p.valor))}</p>
+                    <p className="text-sm text-muted">{textoPrazo(p.prazo_dias)}</p>
+                  </div>
+                </div>
+                {!!marcas.get(p.id)?.length && (
+                  <p className="mt-2 flex flex-wrap gap-1.5">
+                    {marcas.get(p.id)!.map((m) => (
+                      <span
+                        key={m}
+                        className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"
+                      >
+                        {m}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                <p className="mt-2 whitespace-pre-line text-sm">{p.descricao}</p>
+                {p.condicoes_pagamento && <p className="mt-1 text-sm text-muted">Pagamento: {p.condicoes_pagamento}</p>}
+                <p className="mt-1 text-xs text-muted">
+                  {ROTULO_PROPOSTA[p.status] === ROTULO_PROPOSTA.enviada
+                    ? `Válida até ${dataCurta.format(new Date(`${p.validade}T12:00:00`))}`
+                    : ROTULO_PROPOSTA[p.status]}
+                </p>
+                {p.status === "aceita" && p.fornecedor_telefone && (
+                  <div className="mt-3 rounded-xl bg-surface p-3 text-sm">
+                    <p className="font-semibold">Combine o serviço com {p.fornecedor_nome}</p>
+                    <p className="mt-1">
+                      Telefone: {telefoneFormatado(p.fornecedor_telefone)} ·{" "}
+                      <a
+                        href={linkWhatsApp(p.fornecedor_telefone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline"
+                      >
+                        Abrir no WhatsApp
+                      </a>
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      Nesta fase o pagamento é combinado direto com o fornecedor. A plataforma não intermedeia o
+                      pagamento.
+                    </p>
+                  </div>
+                )}
+                {aberto && p.status === "enviada" && p.validade >= hoje && (
+                  <div className="mt-3">
+                    <BotaoAceitar propostaId={p.id} solicitacaoId={solicitacaoId} fornecedor={p.fornecedor_nome} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 

@@ -10,8 +10,24 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
 | 5. Fornecedores | Cadastro, painel e regras de acesso prontos; aprovação pela equipe vem com o admin (entrega 8) |
 | 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
-| 7. Oportunidades, propostas e chat | Pendente |
+| 7. Oportunidades, propostas e chat | Oportunidades, propostas, comparação e escolha prontas; chat pendente |
 | 8. Admin básico e prontidão | Pendente |
+
+## 2026-11-29: oportunidades e propostas
+
+**Implementado**
+- Distribuição automática no banco: pedido publicado vira oportunidade para cada fornecedor aprovado da mesma categoria e cidade (de outra organização). Fornecedor aprovado depois recebe os pedidos ainda abertos dos últimos 30 dias.
+- O fornecedor vê só o necessário para orçar (resumo, categoria, urgência, quantidade, orçamento, prazo, cidade e detalhes técnicos). Não vê nome, contato, endereço nem o texto original do cliente.
+- Proposta: valor, prazo em dias, o que está incluso, forma de pagamento e validade. O banco liga a proposta ao pedido pela oportunidade, exige fornecedor aprovado e pedido aberto; o fornecedor pode ajustar ou retirar enquanto o cliente não escolheu.
+- Na página do pedido, o cliente vê quantos fornecedores foram avisados e as propostas do menor para o maior preço, com selos "Menor preço" e "Mais rápido". Escolha em dois toques; as outras propostas são recusadas, o pedido fica "Contratada" e só então aparece o telefone (com link do WhatsApp) do fornecedor escolhido.
+- Telas do fornecedor: "Pedidos para orçar" e detalhe com o formulário de proposta. Proprietário, administrador ou vendedor da organização podem propor.
+
+**Testado**
+- 89 testes unitários e de componente, 16 de navegador, 71 de acesso no banco (26 novos de propostas), build.
+
+**Pendente**
+- Chat entre cliente e fornecedor, avisos por e-mail/WhatsApp de nova oportunidade e nova proposta, comparação com IA, uso do raio em km (hoje vale a cidade).
+- Pagamento pela plataforma é da Fase 2; nesta fase o pagamento é combinado direto com o fornecedor (a tela avisa).
 
 ## 2026-11-29: cadastro de fornecedores
 
