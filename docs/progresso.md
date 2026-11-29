@@ -26,6 +26,10 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 **Testado**
 - 73 testes unitários e de componente, 14 de navegador, 45 de acesso no banco (17 novos de fornecedores), build.
 
+**Testado no Supabase real** (contas de teste criadas e apagadas)
+- Conta nova vê o convite; CPF com dígito errado é recusado sem apagar o formulário; cadastro correto aparece "Em análise" com CPF mascarado, área e categoria; gravado na organização pessoal; o mesmo CPF em outra conta é recusado; visitante não lê fornecedores.
+- Cabeçalho cabe em celulares de 360 px (no celular mostra só o símbolo da marca e "Pedidos").
+
 **Pendente**
 - Envio de documentos (foto do documento, alvará) e edição do cadastro.
 - Tela da equipe para aprovar cadastros (entrega 8). Até lá, a aprovação é feita pela equipe direto no banco.
