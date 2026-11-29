@@ -9,10 +9,10 @@ import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 
 async function MenuConta() {
   const usuario = await usuarioAtual();
-  const fornecedor = (
+  const fornecedor = (escondeNoCelular = false) => (
     <Link
       href="/fornecedor"
-      className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+      className={`rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted ${escondeNoCelular ? "max-sm:hidden" : ""}`}
     >
       Fornecedor
     </Link>
@@ -20,7 +20,7 @@ async function MenuConta() {
   if (!usuario) {
     return (
       <>
-        {fornecedor}
+        {fornecedor()}
         <Link
           href="/entrar"
           className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-semibold text-primary hover:bg-surface-muted"
@@ -43,7 +43,8 @@ async function MenuConta() {
           Equipe
         </Link>
       )}
-      {fornecedor}
+      {/* No celular não cabem quatro links; para quem é da equipe, o link do fornecedor aparece só em telas maiores. */}
+      {fornecedor(!!daEquipe)}
       <Link
         href="/solicitacoes"
         className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"

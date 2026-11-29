@@ -24,6 +24,7 @@ Endereço: `/equipe` (aparece como "Equipe" no menu só para quem está na tabel
 
 **Testado**
 - 17 testes novos no banco (100 no total), 97 unitários, 18 de navegador, build.
+- Teste real no Supabase (29/11, contas de teste apagadas no fim): quem não é da equipe vê o aviso; moderador aprova (o fornecedor recebe o pedido que já estava aberto), vê a taxa mas não altera; administrador marca a taxa de R$ 15 como paga e o cliente recebe o contato; suspensão com motivo aparece para o fornecedor; 3 registros na auditoria; menu cabe em 360 px.
 
 **Atenção**
 - Para entrar na equipe, a pessoa precisa ter conta no site e ser incluída em `platform_admins` (feito pelo SQL Editor até existir uma tela para isso).
