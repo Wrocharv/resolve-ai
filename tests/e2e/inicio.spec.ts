@@ -38,3 +38,16 @@ test("rejeita entrada inválida na API do assistente", async ({ request }) => {
   const resp = await request.post("/api/assistente", { data: { mensagens: [] } });
   expect(resp.status()).toBe(400);
 });
+
+test("tela de entrar avisa quando o login não está configurado", async ({ page }) => {
+  await page.goto("/entrar");
+  await expect(page.getByRole("heading", { name: "Entrar no Resolve Aí" })).toBeVisible();
+  await expect(page.getByText("O login ainda não está configurado neste ambiente.")).toBeVisible();
+});
+
+test("termos e privacidade aparecem como minutas", async ({ page }) => {
+  for (const caminho of ["/termos", "/privacidade"]) {
+    await page.goto(caminho);
+    await expect(page.getByRole("note")).toContainText("Minuta sujeita à revisão jurídica");
+  }
+});

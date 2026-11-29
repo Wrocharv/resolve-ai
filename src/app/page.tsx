@@ -1,14 +1,11 @@
+import Link from "next/link";
 import { Assistente } from "@/components/assistente";
-import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Cabecalho } from "@/components/cabecalho";
 
 export default function Inicio() {
   return (
     <>
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
-        <Logo />
-        <ThemeToggle />
-      </header>
+      <Cabecalho />
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-16 pt-8 sm:px-6 sm:pt-16">
         <h1 className="text-center text-3xl font-extrabold tracking-tight sm:text-5xl">
@@ -28,6 +25,14 @@ export default function Inicio() {
         <p className="mt-1">
           Em emergências, ligue para SAMU 192, Bombeiros 193 ou Polícia 190. A plataforma não substitui
           esses serviços.
+        </p>
+        <p className="mt-2 space-x-4">
+          <Link href="/termos" className="hover:text-foreground hover:underline">
+            Termos de Uso
+          </Link>
+          <Link href="/privacidade" className="hover:text-foreground hover:underline">
+            Privacidade
+          </Link>
         </p>
       </footer>
     </>

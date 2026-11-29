@@ -6,12 +6,56 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | --- | --- |
 | 1. Fundação (Next.js, PWA, CI, migrações) | Feita |
 | 2. Identidade e tela inicial | Feita, aguardando aprovação visual |
-| 3. Contas e organizações (login, convites, papéis) | Banco e RLS prontos; telas e Supabase Auth pendentes |
+| 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos e testados no Supabase real; convites de membros e Google pendentes |
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
 | 5. Fornecedores | Pendente |
-| 6. Assistente e solicitações | Interpretação por IA pronta; publicação depende da etapa 3 |
+| 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
 | 7. Oportunidades, propostas e chat | Pendente |
 | 8. Admin básico e prontidão | Pendente |
+
+## 2026-11-29: teste no Supabase real
+
+**Feito**
+- Tabelas, regras de acesso e dados iniciais criados no projeto Supabase (arquivo único gerado das migrações, colado no SQL Editor; versões registradas em `supabase_migrations.schema_migrations`).
+- Chave da IA aceita também pelo nome `CHAVE_IA`, para ambientes que reservam `ANTHROPIC_API_KEY`.
+
+**Testado no Supabase real** (com contas de teste criadas e apagadas no fim)
+- Cadastro cria perfil e organização pessoal automaticamente.
+- Link de login cria a sessão e registra o aceite de Termos e Privacidade.
+- Publicar pedido grava ligado à categoria e a Rio Verde, abre o detalhe e aparece em "Minhas solicitações".
+- Outro usuário não vê nem grava pedidos alheios; visitante sem login não lê pedidos nem perfis.
+- Sair encerra a sessão.
+
+**Ainda não testado**
+- IA real (a chave ainda não chega ao ambiente de testes).
+- Envio do e-mail de login de verdade: depende do endereço público do site, cadastrado no Supabase.
+
+**Limitação encontrada**
+- Apagar uma conta exige apagar antes a organização e os pedidos dela (chaves sem exclusão em cascata). Será tratado na tela de exclusão de conta (LGPD).
+
+## 2026-11-29: cadastro, login e pedidos gravados
+
+**Implementado**
+- Login sem senha por link no e-mail (Supabase Auth), com aceite obrigatório dos Termos e da Privacidade, registrado na tabela de consentimentos.
+- Login com Google pronto no código; o botão só aparece com `NEXT_PUBLIC_AUTH_GOOGLE=true`, depois de configurar o provedor no Supabase.
+- Renovação de sessão a cada requisição (`src/proxy.ts`) e menu de conta no cabeçalho (Entrar, Solicitações, Sair).
+- Botão "Confirmar e publicar pedido" no cartão da demanda. Sem login, o pedido fica guardado no navegador, a pessoa entra e volta com ele intacto.
+- O pedido é gravado pela própria conta do usuário (sujeito às regras RLS), ligado à categoria do catálogo e à cidade quando há correspondência clara; senão guarda a sugestão da IA como texto.
+- Telas "Minhas solicitações" e detalhe da solicitação.
+- Minutas de Termos de Uso e Política de Privacidade, marcadas como sujeitas à revisão jurídica.
+- Migração de permissões explícitas: o projeto não expõe tabelas novas automaticamente, então cada papel recebe só o acesso necessário. Visitantes anônimos não têm acesso a solicitações nem perfis.
+
+**Testado**
+- 57 testes unitários e de componente, 12 de navegador, 28 de acesso no banco, build de produção.
+- Build com variáveis de Supabase de teste: redirecionamento para o login e formulário verificados no navegador.
+
+**Não testado ainda**
+- Fluxo real de login e gravação num projeto Supabase (aguardando as chaves no ambiente).
+- O Supabase local via Docker não pôde ser usado: a rede do ambiente bloqueia o download das imagens.
+
+**Antes de usar em produção**
+- Em Supabase > Authentication > URL Configuration, cadastrar o endereço do site e `https://<site>/auth/confirmar`.
+- O e-mail padrão do Supabase tem limite baixo de envios por hora; para o piloto, configurar um provedor de e-mail (SMTP).
 
 ## 2026-11-29: fundação e tela inicial
 

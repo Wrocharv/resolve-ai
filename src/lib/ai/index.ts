@@ -10,7 +10,7 @@ export * from "./types";
  * As chaves nunca chegam ao navegador.
  *
  *   AI_PROVIDER=anthropic (padrão)
- *   ANTHROPIC_API_KEY=...
+ *   ANTHROPIC_API_KEY=...  (ou CHAVE_IA, para ambientes que reservam o nome ANTHROPIC_API_KEY)
  *   AI_MODEL=...           (opcional)
  */
 export function obterProvedorIA(env: NodeJS.ProcessEnv = process.env): ProvedorIA {
@@ -18,8 +18,9 @@ export function obterProvedorIA(env: NodeJS.ProcessEnv = process.env): ProvedorI
 
   switch (provedor) {
     case "anthropic": {
-      if (!env.ANTHROPIC_API_KEY) throw new IANaoConfiguradaError(provedor);
-      const cliente = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 60_000 });
+      const chave = env.ANTHROPIC_API_KEY || env.CHAVE_IA;
+      if (!chave) throw new IANaoConfiguradaError(provedor);
+      const cliente = new Anthropic({ apiKey: chave, timeout: 60_000 });
       return new ProvedorAnthropic(cliente, env.AI_MODEL || undefined);
     }
     // Novos adaptadores (openai, gemini) entram aqui sem mudar quem chama.

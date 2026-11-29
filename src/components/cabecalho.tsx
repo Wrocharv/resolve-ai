@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { sair } from "@/app/entrar/actions";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { configSupabase } from "@/lib/supabase/config";
+import { usuarioAtual } from "@/lib/supabase/server";
+
+async function MenuConta() {
+  const usuario = await usuarioAtual();
+  if (!usuario) {
+    return (
+      <Link href="/entrar" className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-surface-muted">
+        Entrar
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/solicitacoes" className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-surface-muted">
+        Solicitações
+      </Link>
+      <form action={sair}>
+        <button type="submit" className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-foreground">
+          Sair
+        </button>
+      </form>
+    </>
+  );
+}
+
+export function Cabecalho() {
+  return (
+    <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
+      <Link href="/" aria-label="Resolve Aí, página inicial">
+        <Logo />
+      </Link>
+      <nav className="flex items-center gap-1" aria-label="Conta">
+        {configSupabase() && (
+          <Suspense fallback={null}>
+            <MenuConta />
+          </Suspense>
+        )}
+        <ThemeToggle />
+      </nav>
+    </header>
+  );
+}

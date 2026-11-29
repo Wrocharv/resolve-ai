@@ -1,8 +1,22 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Assistente } from "@/components/assistente";
 import { demandaExemplo } from "./fixtures";
+
+const push = vi.fn();
+const publicarSolicitacao = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/app/solicitacoes/actions", () => ({ publicarSolicitacao: (...a: unknown[]) => publicarSolicitacao(...a) }));
+
+const { Assistente } = await import("@/components/assistente");
+
+async function pedirDemanda(perguntas: string[] = []) {
+  vi.stubGlobal("fetch", vi.fn(() => respostaJson(200, { demanda: demandaExemplo({ perguntas }) })));
+  render(<Assistente />);
+  fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Geladeira parou" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  await screen.findByText(/Interpretado pela IA/);
+}
 
 function respostaJson(status: number, corpo: unknown) {
   return Promise.resolve(new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } }));
@@ -12,6 +26,47 @@ describe("<Assistente />", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    push.mockReset();
+    publicarSolicitacao.mockReset();
+    sessionStorage.clear();
+  });
+
+  it("publica o pedido completo e abre a solicitação", async () => {
+    publicarSolicitacao.mockResolvedValue({ ok: true, id: "abc" });
+    await pedirDemanda([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/solicitacoes/abc"));
+    expect(publicarSolicitacao).toHaveBeenCalledWith({
+      demanda: demandaExemplo({ perguntas: [] }),
+      descricaoOriginal: "Geladeira parou",
+    });
+  });
+
+  it("guarda o pedido e leva para o login quando não há sessão", async () => {
+    publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "login", mensagem: "Entre" });
+    await pedirDemanda(["Qual a marca?"]);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar mesmo assim" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/entrar?destino=/"));
+    expect(JSON.parse(sessionStorage.getItem("resolveai:pedido-pendente")!).demanda.resumo).toBe(
+      "Conserto de geladeira que parou de gelar",
+    );
+  });
+
+  it("recupera o pedido guardado ao voltar do login", async () => {
+    sessionStorage.setItem(
+      "resolveai:pedido-pendente",
+      JSON.stringify({ demanda: demandaExemplo({ perguntas: [] }), historico: [{ papel: "usuario", texto: "Oi" }] }),
+    );
+    render(<Assistente />);
+    expect(await screen.findByRole("button", { name: "Confirmar e publicar pedido" })).toBeInTheDocument();
+  });
+
+  it("mostra o erro da publicação", async () => {
+    publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "erro", mensagem: "Não foi possível publicar agora." });
+    await pedirDemanda([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    expect(await screen.findByText("Não foi possível publicar agora.")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("preenche o campo ao clicar num exemplo", () => {
