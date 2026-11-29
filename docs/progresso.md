@@ -8,10 +8,26 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 2. Identidade e tela inicial | Feita, aguardando aprovação visual |
 | 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos e testados no Supabase real; convites de membros e Google pendentes |
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
-| 5. Fornecedores | Cadastro, painel e regras de acesso prontos; aprovação pela equipe vem com o admin (entrega 8) |
+| 5. Fornecedores | Cadastro, painel, regras de acesso e aprovação pela equipe prontos |
 | 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
 | 7. Oportunidades, propostas e chat | Oportunidades, propostas, comparação e escolha prontas; chat pendente |
-| 8. Admin básico e prontidão | Pendente |
+| 8. Admin básico e prontidão | Painel da equipe (cadastros e taxas) pronto; moderação de conteúdo, métricas e prontidão para lançar pendentes |
+
+## 2026-11-29: painel da equipe
+
+Endereço: `/equipe` (aparece como "Equipe" no menu só para quem está na tabela `platform_admins`).
+
+- **Cadastros de fornecedores** (`/equipe/fornecedores`): lista com CPF/CNPJ completo, telefone, e-mail da conta, categorias e área. Aprovar, recusar ou suspender (recusa e suspensão pedem um motivo, que o fornecedor vê). Ao aprovar, o fornecedor recebe os pedidos abertos dos últimos 30 dias.
+- **Taxas por cliente fechado** (`/equipe/taxas`): taxas pendentes com o fornecedor e o pedido. Marcar como paga (com referência do Pix), dispensar ou registrar estorno. Registrar não movimenta dinheiro: é só o controle.
+- Moderador analisa cadastros; só administrador altera taxas. Tudo vai para a auditoria.
+- O banco confere o papel em cada função (`painel_fornecedores`, `painel_taxas`, `definir_situacao_fornecedor`); a tela só mostra a mensagem certa.
+
+**Testado**
+- 17 testes novos no banco (100 no total), 97 unitários, 18 de navegador, build.
+- Teste real no Supabase (29/11, contas de teste apagadas no fim): quem não é da equipe vê o aviso; moderador aprova (o fornecedor recebe o pedido que já estava aberto), vê a taxa mas não altera; administrador marca a taxa de R$ 15 como paga e o cliente recebe o contato; suspensão com motivo aparece para o fornecedor; 3 registros na auditoria; menu cabe em 360 px.
+
+**Atenção**
+- Para entrar na equipe, a pessoa precisa ter conta no site e ser incluída em `platform_admins` (feito pelo SQL Editor até existir uma tela para isso).
 
 ## 2026-11-29: taxa por cliente fechado (preparação)
 

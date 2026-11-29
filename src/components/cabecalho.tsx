@@ -4,14 +4,15 @@ import { sair } from "@/app/entrar/actions";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { configSupabase } from "@/lib/supabase/config";
-import { usuarioAtual } from "@/lib/supabase/server";
+import { papelNaEquipe } from "@/lib/equipe/dados";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 
 async function MenuConta() {
   const usuario = await usuarioAtual();
-  const fornecedor = (
+  const fornecedor = (escondeNoCelular = false) => (
     <Link
       href="/fornecedor"
-      className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+      className={`rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted ${escondeNoCelular ? "max-sm:hidden" : ""}`}
     >
       Fornecedor
     </Link>
@@ -19,7 +20,7 @@ async function MenuConta() {
   if (!usuario) {
     return (
       <>
-        {fornecedor}
+        {fornecedor()}
         <Link
           href="/entrar"
           className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-semibold text-primary hover:bg-surface-muted"
@@ -29,9 +30,21 @@ async function MenuConta() {
       </>
     );
   }
+  // Só a equipe vê o atalho do painel; se a consulta falhar, o menu segue sem ele.
+  const supabase = await criarClienteServidor();
+  const daEquipe = supabase ? await papelNaEquipe(supabase, usuario.id).catch(() => null) : null;
   return (
     <>
-      {fornecedor}
+      {daEquipe && (
+        <Link
+          href="/equipe"
+          className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+        >
+          Equipe
+        </Link>
+      )}
+      {/* No celular não cabem quatro links; para quem é da equipe, o link do fornecedor aparece só em telas maiores. */}
+      {fornecedor(!!daEquipe)}
       <Link
         href="/solicitacoes"
         className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
