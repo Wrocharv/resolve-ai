@@ -170,6 +170,12 @@ async function Propostas({
                     ? `Válida até ${dataCurta.format(new Date(`${p.validade}T12:00:00`))}`
                     : ROTULO_PROPOSTA[p.status]}
                 </p>
+                {p.status === "aceita" && !p.contato_liberado && (
+                  <p className="mt-3 rounded-xl bg-surface p-3 text-sm">
+                    Você escolheu {p.fornecedor_nome}. A escolha já aparece na área do fornecedor, e o telefone dele aparece
+                    aqui assim que o contato for liberado.
+                  </p>
+                )}
                 {p.status === "aceita" && p.fornecedor_telefone && (
                   <div className="mt-3 rounded-xl bg-surface p-3 text-sm">
                     <p className="font-semibold">Combine o serviço com {p.fornecedor_nome}</p>

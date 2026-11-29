@@ -28,6 +28,8 @@ export type Oportunidade = {
   proposta_validade: string | null;
   proposta_descricao: string | null;
   proposta_condicoes: string | null;
+  taxa_valor: number | null;
+  taxa_status: "pendente" | "paga" | "dispensada" | "estornada" | null;
 };
 
 export async function minhasOportunidades(supabase: Cliente): Promise<Oportunidade[]> {

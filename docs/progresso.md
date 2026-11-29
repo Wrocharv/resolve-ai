@@ -13,6 +13,25 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 7. Oportunidades, propostas e chat | Oportunidades, propostas, comparação e escolha prontas; chat pendente |
 | 8. Admin básico e prontidão | Pendente |
 
+## 2026-11-29: taxa por cliente fechado (preparação)
+
+Decisão do negócio: o fornecedor paga uma taxa fixa quando o cliente o escolhe, e o contato só é liberado depois. Assim a receita não depende de o serviço ser pago pela plataforma.
+
+**Implementado**
+- Taxa por categoria (`categories.taxa_contato`) com valor padrão em `monetizacao.taxa_contato_padrao` (zero no piloto).
+- Ao escolher uma proposta, o banco registra a cobrança (`contact_fees`): "dispensada" se a taxa é zero, "pendente" se não.
+- O telefone do fornecedor só aparece para o cliente com a taxa paga ou dispensada. Com taxa pendente, o cliente vê um aviso e o fornecedor vê o valor a pagar.
+- Só a equipe (ou o servidor, no futuro pagamento online) marca a taxa como paga, dispensada ou estornada; fica registrado na auditoria.
+
+**Testado**
+- 12 testes novos no banco (83 no total), 89 unitários, 16 de navegador, build.
+- Teste real no Supabase (29/11, depois do SQL colado), com contas de teste apagadas no fim:
+  - Taxa zero: cobrança "dispensada" e telefone/WhatsApp liberados ao cliente na hora.
+  - Taxa de R$ 15 na categoria (ligada só durante o teste e restaurada): cobrança "pendente", telefone escondido, aviso para o cliente e valor para o fornecedor; o fornecedor não consegue marcar a própria taxa como paga; depois que a equipe marca como paga, o contato aparece.
+
+**Atenção**
+- Enquanto o pagamento online (Fase 2) não existir, se a taxa for ligada acima de zero, a equipe precisa cobrar e marcar como paga manualmente.
+
 ## 2026-11-29: oportunidades e propostas
 
 **Implementado**

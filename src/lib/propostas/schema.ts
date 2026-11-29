@@ -82,6 +82,7 @@ export type PropostaRecebida = {
   fornecedor_atende_emergencia: boolean;
   fornecedor_desde: string;
   fornecedor_telefone: string | null;
+  contato_liberado: boolean;
 };
 
 /** Destaques para comparar: menor preço e menor prazo entre as propostas em aberto. */
