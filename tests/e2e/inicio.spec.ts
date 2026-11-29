@@ -58,3 +58,9 @@ test("área do fornecedor avisa quando não está configurada", async ({ page })
   await expect(page.getByRole("heading", { name: "Área do fornecedor" })).toBeVisible();
   await expect(page.getByText("A área do fornecedor ainda não está configurada neste ambiente.")).toBeVisible();
 });
+
+test("pedidos para orçar avisam quando não estão configurados", async ({ page }) => {
+  await page.goto("/fornecedor/oportunidades");
+  await expect(page.getByRole("heading", { name: "Pedidos para orçar" })).toBeVisible();
+  await expect(page.getByText("As oportunidades ainda não estão configuradas neste ambiente.")).toBeVisible();
+});

@@ -7,6 +7,7 @@ import { Cabecalho } from "@/components/cabecalho";
 import { documentoMascarado } from "@/lib/fornecedores/documento";
 import { fornecedorDaConta, type FornecedorDaConta } from "@/lib/fornecedores/dados";
 import { ROTULO_SITUACAO } from "@/lib/fornecedores/schema";
+import { telefoneFormatado } from "@/lib/propostas/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Área do fornecedor" };
@@ -14,14 +15,10 @@ export const metadata: Metadata = { title: "Área do fornecedor" };
 const AVISO: Record<FornecedorDaConta["status"], string> = {
   em_analise:
     "Recebemos seu cadastro. Nossa equipe vai conferir seus dados e avisar por e-mail. Enquanto isso, você ainda não recebe pedidos.",
-  aprovado: "Seu cadastro está aprovado. Os pedidos da sua região vão aparecer aqui assim que as oportunidades forem abertas.",
+  aprovado: "Seu cadastro está aprovado. Você recebe os pedidos da sua cidade nas categorias que escolheu.",
   recusado: "Seu cadastro não foi aprovado.",
   suspenso: "Seu cadastro está suspenso e não recebe pedidos no momento.",
 };
-
-function telefoneFormatado(t: string) {
-  return t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}`;
-}
 
 function Situacao({ f }: { f: FornecedorDaConta }) {
   const Icone = f.status === "aprovado" ? BadgeCheck : f.status === "em_analise" ? Clock : ShieldAlert;
@@ -86,6 +83,14 @@ async function Conteudo() {
     <article className="space-y-5 rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6">
       <h2 className="text-xl font-extrabold tracking-tight">{f.nomePublico}</h2>
       <Situacao f={f} />
+      {f.status === "aprovado" && (
+        <Link
+          href="/fornecedor/oportunidades"
+          className="inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+        >
+          Ver pedidos para orçar
+        </Link>
+      )}
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         {linhas.map(([rotulo, valor]) => (
           <div key={rotulo}>

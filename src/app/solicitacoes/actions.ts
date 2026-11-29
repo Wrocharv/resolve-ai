@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { demandaSchema } from "@/lib/ai/schema";
 import { demandaParaLinha } from "@/lib/solicitacoes/mapear";
@@ -53,4 +54,32 @@ export async function publicarSolicitacao(entrada: unknown): Promise<ResultadoPu
     return { ok: false, motivo: "erro", mensagem: "Não foi possível publicar agora. Tente de novo." };
   }
   return { ok: true, id: data.id };
+}
+
+export type ResultadoAceite = { ok: true } | { ok: false; mensagem: string };
+
+export async function aceitarProposta(propostaId: string, solicitacaoId: string): Promise<ResultadoAceite> {
+  const ids = z.object({ p: z.uuid(), s: z.uuid() }).safeParse({ p: propostaId, s: solicitacaoId });
+  if (!ids.success) return { ok: false, mensagem: "Proposta inválida." };
+
+  const supabase = await criarClienteServidor();
+  if (!supabase) return { ok: false, mensagem: "As propostas ainda não estão configuradas neste ambiente." };
+  const { data: sessao } = await supabase.auth.getClaims();
+  if (!sessao?.claims?.sub) return { ok: false, mensagem: "Sua sessão expirou. Entre de novo para continuar." };
+
+  const { error } = await supabase.rpc("aceitar_proposta", { p_proposta: ids.data.p });
+  if (error) {
+    console.error("[aceitar] falha", error.code, error.message);
+    if (error.code === "22023") {
+      return {
+        ok: false,
+        mensagem: /venceu/.test(error.message)
+          ? "Esta proposta venceu. Peça ao fornecedor para enviar de novo."
+          : "Esta proposta não pode mais ser aceita.",
+      };
+    }
+    return { ok: false, mensagem: "Não foi possível aceitar a proposta agora. Tente de novo." };
+  }
+  revalidatePath(`/solicitacoes/${ids.data.s}`);
+  return { ok: true };
 }
