@@ -25,6 +25,11 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 **Testado**
 - 89 testes unitários e de componente, 16 de navegador, 71 de acesso no banco (26 novos de propostas), build.
 
+**Testado no Supabase real** (contas de teste criadas e apagadas)
+- Fornecedor se cadastra, a equipe aprova no banco, cliente publica o pedido e vê "enviado para 1 fornecedor".
+- Fornecedor vê o necessário para orçar e não vê endereço nem telefone que o cliente escreveu; envia proposta.
+- Cliente vê a proposta sem o telefone do fornecedor; escolhe em dois toques; pedido fica "Contratada" e aparecem telefone e WhatsApp; o fornecedor vê que foi escolhido.
+
 **Pendente**
 - Chat entre cliente e fornecedor, avisos por e-mail/WhatsApp de nova oportunidade e nova proposta, comparação com IA, uso do raio em km (hoje vale a cidade).
 - Pagamento pela plataforma é da Fase 2; nesta fase o pagamento é combinado direto com o fornecedor (a tela avisa).
