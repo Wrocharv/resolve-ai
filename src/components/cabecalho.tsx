@@ -8,20 +8,41 @@ import { usuarioAtual } from "@/lib/supabase/server";
 
 async function MenuConta() {
   const usuario = await usuarioAtual();
+  const fornecedor = (
+    <Link
+      href="/fornecedor"
+      className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
+    >
+      Fornecedor
+    </Link>
+  );
   if (!usuario) {
     return (
-      <Link href="/entrar" className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-surface-muted">
-        Entrar
-      </Link>
+      <>
+        {fornecedor}
+        <Link
+          href="/entrar"
+          className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-surface-muted"
+        >
+          Entrar
+        </Link>
+      </>
     );
   }
   return (
     <>
-      <Link href="/solicitacoes" className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-surface-muted">
+      {fornecedor}
+      <Link
+        href="/solicitacoes"
+        className="rounded-full px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
+      >
         Solicitações
       </Link>
       <form action={sair}>
-        <button type="submit" className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-foreground">
+        <button
+          type="submit"
+          className="rounded-full px-3 py-1.5 text-sm text-muted hover:bg-surface-muted hover:text-foreground"
+        >
           Sair
         </button>
       </form>
