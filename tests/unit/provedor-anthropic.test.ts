@@ -94,4 +94,9 @@ describe("obterProvedorIA", () => {
     const p = obterProvedorIA({ ANTHROPIC_API_KEY: "sk-teste" } as unknown as NodeJS.ProcessEnv);
     expect(p.nome).toBe("anthropic");
   });
+
+  it("aceita a chave pelo nome alternativo CHAVE_IA", () => {
+    const p = obterProvedorIA({ CHAVE_IA: "sk-teste" } as unknown as NodeJS.ProcessEnv);
+    expect(p.nome).toBe("anthropic");
+  });
 });
