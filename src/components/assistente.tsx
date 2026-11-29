@@ -1,0 +1,393 @@
+"use client";
+
+import { AlertTriangle, ArrowUp, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { Demanda, ImagemEntrada, MensagemEntrada } from "@/lib/ai/schema";
+import { camposDaDemanda, textoDoAssistente } from "@/lib/demanda-format";
+
+const EXEMPLOS = [
+  "Minha geladeira parou de funcionar",
+  "Preciso de um eletricista ainda hoje",
+  "Quero instalar dez aparelhos de ar-condicionado",
+  "Preciso comprar 300 cadeiras para minha igreja",
+];
+
+const TIPOS_ACEITOS = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGENS = 3;
+
+type ImagemLocal = ImagemEntrada & { id: string; nome: string; preview: string };
+
+// Tipos mínimos da Web Speech API (não fazem parte do lib.dom padrão).
+type ReconhecimentoVoz = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start(): void;
+  stop(): void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+type ConstrutorReconhecimento = new () => ReconhecimentoVoz;
+
+function obterReconhecimento(): ConstrutorReconhecimento | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: ConstrutorReconhecimento;
+    webkitSpeechRecognition?: ConstrutorReconhecimento;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+function lerComoBase64(arquivo: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(String(leitor.result).split(",")[1] ?? "");
+    leitor.onerror = () => reject(leitor.error);
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+export function Assistente() {
+  const [texto, setTexto] = useState("");
+  const [imagens, setImagens] = useState<ImagemLocal[]>([]);
+  const [historico, setHistorico] = useState<MensagemEntrada[]>([]);
+  const [demanda, setDemanda] = useState<Demanda | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [vozDisponivel, setVozDisponivel] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const reconhecimento = useRef<ReconhecimentoVoz | null>(null);
+  const inputArquivo = useRef<HTMLInputElement>(null);
+  const campoTexto = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    // Só depois de montar sabemos se o navegador tem reconhecimento de voz.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVozDisponivel(obterReconhecimento() !== null);
+    return () => reconhecimento.current?.stop();
+  }, []);
+
+  function alternarVoz() {
+    if (ouvindo) {
+      reconhecimento.current?.stop();
+      return;
+    }
+    const Construtor = obterReconhecimento();
+    if (!Construtor) return;
+    const rec = new Construtor();
+    rec.lang = "pt-BR";
+    rec.interimResults = false;
+    rec.continuous = false;
+    const textoInicial = texto;
+    rec.onresult = (e) => {
+      const falado = Array.from(e.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      setTexto([textoInicial, falado].filter(Boolean).join(" "));
+    };
+    rec.onerror = (e) => {
+      setErro(
+        e.error === "not-allowed"
+          ? "Permita o uso do microfone no navegador para falar seu pedido."
+          : "Não foi possível ouvir agora. Tente de novo ou escreva o pedido.",
+      );
+    };
+    rec.onend = () => setOuvindo(false);
+    reconhecimento.current = rec;
+    setErro(null);
+    setOuvindo(true);
+    rec.start();
+  }
+
+  async function adicionarImagens(arquivos: FileList | null) {
+    if (!arquivos) return;
+    setErro(null);
+    const novas: ImagemLocal[] = [];
+    for (const arquivo of Array.from(arquivos)) {
+      if (imagens.length + novas.length >= MAX_IMAGENS) {
+        setErro(`Envie no máximo ${MAX_IMAGENS} fotos.`);
+        break;
+      }
+      if (!TIPOS_ACEITOS.includes(arquivo.type)) {
+        setErro("Use fotos em JPG, PNG ou WebP.");
+        continue;
+      }
+      if (arquivo.size > MAX_BYTES) {
+        setErro("Cada foto pode ter até 5 MB.");
+        continue;
+      }
+      const dados = await lerComoBase64(arquivo);
+      novas.push({
+        id: crypto.randomUUID(),
+        nome: arquivo.name,
+        tipo: arquivo.type as ImagemEntrada["tipo"],
+        dados,
+        preview: URL.createObjectURL(arquivo),
+      });
+    }
+    setImagens((atuais) => [...atuais, ...novas]);
+    if (inputArquivo.current) inputArquivo.current.value = "";
+  }
+
+  function removerImagem(id: string) {
+    setImagens((atuais) => {
+      const removida = atuais.find((i) => i.id === id);
+      if (removida) URL.revokeObjectURL(removida.preview);
+      return atuais.filter((i) => i.id !== id);
+    });
+  }
+
+  function recomecar() {
+    imagens.forEach((i) => URL.revokeObjectURL(i.preview));
+    setTexto("");
+    setImagens([]);
+    setHistorico([]);
+    setDemanda(null);
+    setErro(null);
+    campoTexto.current?.focus();
+  }
+
+  async function enviar(e?: React.FormEvent) {
+    e?.preventDefault();
+    const mensagem = texto.trim();
+    if (!mensagem || carregando) return;
+
+    const mensagens: MensagemEntrada[] = [...historico, { papel: "usuario", texto: mensagem }];
+    setCarregando(true);
+    setErro(null);
+    try {
+      const resp = await fetch("/api/assistente", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mensagens,
+          imagens: imagens.map(({ tipo, dados }) => ({ tipo, dados })),
+        }),
+      });
+      const corpo = await resp.json().catch(() => null);
+      if (!resp.ok || !corpo?.demanda) {
+        setErro(corpo?.erro?.mensagem ?? "Não foi possível falar com o assistente. Tente novamente.");
+        return;
+      }
+      const nova = corpo.demanda as Demanda;
+      setDemanda(nova);
+      setHistorico([...mensagens, { papel: "assistente", texto: textoDoAssistente(nova) }]);
+      setTexto("");
+    } catch {
+      setErro("Sem conexão com o servidor. Verifique sua internet.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  const emConversa = historico.length > 0;
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={enviar}
+        className="rounded-3xl border border-border bg-surface p-3 shadow-sm transition-shadow focus-within:shadow-md"
+      >
+        <label htmlFor="pedido" className="sr-only">
+          Descreva o que você precisa
+        </label>
+        <textarea
+          id="pedido"
+          ref={campoTexto}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void enviar();
+            }
+          }}
+          rows={3}
+          maxLength={4000}
+          placeholder={
+            emConversa ? "Responda às perguntas ou acrescente detalhes" : "Ex.: Meu ar-condicionado está pingando"
+          }
+          className="block w-full resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted"
+        />
+
+        {imagens.length > 0 && (
+          <ul className="flex flex-wrap gap-2 px-3 pb-2" aria-label="Fotos anexadas">
+            {imagens.map((img) => (
+              <li key={img.id} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) */}
+                <img src={img.preview} alt={img.nome} className="h-16 w-16 rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => removerImagem(img.id)}
+                  className="absolute -right-1.5 -top-1.5 rounded-full bg-foreground p-0.5 text-background"
+                  aria-label={`Remover ${img.nome}`}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="flex items-center gap-1 px-1">
+          <input
+            ref={inputArquivo}
+            type="file"
+            accept={TIPOS_ACEITOS.join(",")}
+            multiple
+            className="sr-only"
+            id="fotos"
+            onChange={(e) => void adicionarImagens(e.target.files)}
+          />
+          <label
+            htmlFor="fotos"
+            className="cursor-pointer rounded-full p-2.5 text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            title="Anexar foto"
+          >
+            <ImagePlus className="h-5 w-5" aria-hidden="true" />
+            <span className="sr-only">Anexar foto</span>
+          </label>
+
+          {vozDisponivel && (
+            <button
+              type="button"
+              onClick={alternarVoz}
+              aria-pressed={ouvindo}
+              className={`rounded-full p-2.5 transition-colors ${
+                ouvindo ? "bg-danger-soft text-danger" : "text-muted hover:bg-surface-muted hover:text-foreground"
+              }`}
+              title={ouvindo ? "Parar de ouvir" : "Falar o pedido"}
+            >
+              {ouvindo ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
+              <span className="sr-only">{ouvindo ? "Parar de ouvir" : "Falar o pedido"}</span>
+            </button>
+          )}
+
+          <span className="flex-1" />
+
+          {emConversa && (
+            <button
+              type="button"
+              onClick={recomecar}
+              className="mr-1 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-muted hover:bg-surface-muted hover:text-foreground"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Recomeçar
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={!texto.trim() || carregando}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Enviar pedido"
+          >
+            {carregando ? (
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            ) : (
+              <ArrowUp className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </form>
+
+      {ouvindo && (
+        <p className="text-center text-sm text-muted" role="status">
+          Ouvindo… fale seu pedido.
+        </p>
+      )}
+
+      {erro && (
+        <div role="alert" className="flex items-start gap-2 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{erro}</span>
+        </div>
+      )}
+
+      {!emConversa && (
+        <div className="flex flex-wrap justify-center gap-2" aria-label="Exemplos de pedidos">
+          {EXEMPLOS.map((ex) => (
+            <button
+              key={ex}
+              type="button"
+              onClick={() => {
+                setTexto(ex);
+                campoTexto.current?.focus();
+              }}
+              className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-primary hover:text-foreground"
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {demanda && <CartaoDemanda demanda={demanda} />}
+    </div>
+  );
+}
+
+function CartaoDemanda({ demanda }: { demanda: Demanda }) {
+  const campos = camposDaDemanda(demanda);
+  return (
+    <section
+      aria-labelledby="titulo-demanda"
+      className="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6"
+    >
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+        Interpretado pela IA · confira antes de publicar
+      </p>
+      <h2 id="titulo-demanda" className="mt-3 text-lg font-bold">
+        {demanda.resumo}
+      </h2>
+
+      {demanda.observacao_seguranca && (
+        <div role="alert" className="mt-4 flex items-start gap-2 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{demanda.observacao_seguranca}</span>
+        </div>
+      )}
+
+      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+        {campos.map((c) => (
+          <div key={c.rotulo}>
+            <dt className="text-xs font-medium uppercase tracking-wide text-muted">{c.rotulo}</dt>
+            <dd className="mt-0.5">{c.valor}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {demanda.detalhes_tecnicos.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-muted">Detalhes informados</h3>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {demanda.detalhes_tecnicos.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {demanda.perguntas.length > 0 ? (
+        <div className="mt-5 rounded-2xl bg-surface-muted p-4">
+          <h3 className="font-semibold">Para encontrar a melhor solução, me conta:</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {demanda.perguntas.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-muted">Responda no campo acima.</p>
+        </div>
+      ) : (
+        <p className="mt-5 text-sm text-muted">
+          Pedido completo. A publicação para fornecedores será liberada na próxima etapa, junto com o cadastro de
+          contas.
+        </p>
+      )}
+    </section>
+  );
+}

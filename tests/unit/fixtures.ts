@@ -1,0 +1,26 @@
+import type { Demanda } from "@/lib/ai/schema";
+
+export function demandaExemplo(parcial: Partial<Demanda> = {}): Demanda {
+  return {
+    resumo: "Conserto de geladeira que parou de gelar",
+    tipo: "servico",
+    categoria: "Refrigeração",
+    subcategoria: "Geladeira",
+    urgencia: "hoje",
+    quantidade: null,
+    orcamento: null,
+    prazo: null,
+    localizacao: "Rio Verde, GO",
+    modalidade: "presencial",
+    detalhes_tecnicos: ["Parou de gelar desde ontem"],
+    preferencias: [],
+    perguntas: ["Qual a marca e o modelo da geladeira?"],
+    completa: false,
+    observacao_seguranca: null,
+    ...parcial,
+  };
+}
+
+// 1x1 PNG transparente
+export const PNG_1PX =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
