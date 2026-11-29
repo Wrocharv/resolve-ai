@@ -64,3 +64,10 @@ test("pedidos para orçar avisam quando não estão configurados", async ({ page
   await expect(page.getByRole("heading", { name: "Pedidos para orçar" })).toBeVisible();
   await expect(page.getByText("As oportunidades ainda não estão configuradas neste ambiente.")).toBeVisible();
 });
+
+test("painel da equipe avisa quando não está configurado", async ({ page }) => {
+  for (const caminho of ["/equipe", "/equipe/fornecedores", "/equipe/taxas?situacao=paga"]) {
+    await page.goto(caminho);
+    await expect(page.getByText("O painel da equipe ainda não está configurado neste ambiente.")).toBeVisible();
+  }
+});

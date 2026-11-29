@@ -4,7 +4,8 @@ import { sair } from "@/app/entrar/actions";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { configSupabase } from "@/lib/supabase/config";
-import { usuarioAtual } from "@/lib/supabase/server";
+import { papelNaEquipe } from "@/lib/equipe/dados";
+import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
 
 async function MenuConta() {
   const usuario = await usuarioAtual();
@@ -29,8 +30,19 @@ async function MenuConta() {
       </>
     );
   }
+  // Só a equipe vê o atalho do painel; se a consulta falhar, o menu segue sem ele.
+  const supabase = await criarClienteServidor();
+  const daEquipe = supabase ? await papelNaEquipe(supabase, usuario.id).catch(() => null) : null;
   return (
     <>
+      {daEquipe && (
+        <Link
+          href="/equipe"
+          className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+        >
+          Equipe
+        </Link>
+      )}
       {fornecedor}
       <Link
         href="/solicitacoes"
