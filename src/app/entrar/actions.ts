@@ -5,9 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { caminhoSeguro } from "@/lib/caminho-seguro";
 import { loginGoogleAtivo } from "@/lib/supabase/config";
+import { registrarAceiteDosTermos } from "@/lib/supabase/consentimento";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-export type EstadoEntrar = { ok: boolean; mensagem: string | null };
+export type EstadoEntrar = { ok: boolean; mensagem: string | null; email?: string; destino?: string };
 
 async function origem() {
   const h = await headers();
@@ -43,7 +44,45 @@ export async function entrarComEmail(_anterior: EstadoEntrar, formulario: FormDa
     console.error("[entrar] falha ao enviar link", error.message);
     return { ok: false, mensagem: "Não foi possível enviar o link agora. Tente de novo em instantes." };
   }
-  return { ok: true, mensagem: `Enviamos um link de acesso para ${email.data}. Abra o e-mail neste aparelho.` };
+  return {
+    ok: true,
+    mensagem: `Enviamos um e-mail para ${email.data}. Digite aqui o código que veio nele, ou clique no link do e-mail neste aparelho.`,
+    email: email.data,
+    destino,
+  };
+}
+
+export type EstadoCodigo = { mensagem: string | null };
+
+// O link do e-mail pode ser "gasto" por antivírus de e-mail (Hotmail/Outlook abrem os links para conferir).
+// O código digitado não sofre com isso.
+const codigoSchema = z.object({
+  email: z.email(),
+  codigo: z
+    .string()
+    .transform((v) => v.replace(/\D/g, ""))
+    .pipe(z.string().regex(/^\d{6,10}$/, "Digite o código de números que veio no e-mail.")),
+});
+
+export async function entrarComCodigo(_anterior: EstadoCodigo, formulario: FormData): Promise<EstadoCodigo> {
+  const dados = codigoSchema.safeParse({
+    email: String(formulario.get("email") ?? "").trim().toLowerCase(),
+    codigo: String(formulario.get("codigo") ?? ""),
+  });
+  if (!dados.success) return { mensagem: dados.error.issues[0]?.message ?? "Código inválido." };
+
+  const supabase = await criarClienteServidor();
+  if (!supabase) return { mensagem: "O login ainda não está configurado neste ambiente." };
+
+  const { error } = await supabase.auth.verifyOtp({ email: dados.data.email, token: dados.data.codigo, type: "email" });
+  if (error) {
+    if (error.status === 429) return { mensagem: "Muitas tentativas. Aguarde um minuto e tente de novo." };
+    console.error("[entrar] código recusado", error.code ?? error.message);
+    return { mensagem: "Código incorreto ou vencido. Confira o último e-mail ou peça um novo." };
+  }
+
+  await registrarAceiteDosTermos(supabase);
+  redirect(caminhoSeguro(String(formulario.get("destino") ?? "/")));
 }
 
 export async function entrarComGoogle(formulario: FormData) {
