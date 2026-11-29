@@ -6,12 +6,32 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | --- | --- |
 | 1. Fundação (Next.js, PWA, CI, migrações) | Feita |
 | 2. Identidade e tela inicial | Feita, aguardando aprovação visual |
-| 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos; convites de membros e Google pendentes |
+| 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos e testados no Supabase real; convites de membros e Google pendentes |
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
 | 5. Fornecedores | Pendente |
-| 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; falta testar com IA e Supabase reais |
+| 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
 | 7. Oportunidades, propostas e chat | Pendente |
 | 8. Admin básico e prontidão | Pendente |
+
+## 2026-11-29: teste no Supabase real
+
+**Feito**
+- Tabelas, regras de acesso e dados iniciais criados no projeto Supabase (arquivo único gerado das migrações, colado no SQL Editor; versões registradas em `supabase_migrations.schema_migrations`).
+- Chave da IA aceita também pelo nome `CHAVE_IA`, para ambientes que reservam `ANTHROPIC_API_KEY`.
+
+**Testado no Supabase real** (com contas de teste criadas e apagadas no fim)
+- Cadastro cria perfil e organização pessoal automaticamente.
+- Link de login cria a sessão e registra o aceite de Termos e Privacidade.
+- Publicar pedido grava ligado à categoria e a Rio Verde, abre o detalhe e aparece em "Minhas solicitações".
+- Outro usuário não vê nem grava pedidos alheios; visitante sem login não lê pedidos nem perfis.
+- Sair encerra a sessão.
+
+**Ainda não testado**
+- IA real (a chave ainda não chega ao ambiente de testes).
+- Envio do e-mail de login de verdade: depende do endereço público do site, cadastrado no Supabase.
+
+**Limitação encontrada**
+- Apagar uma conta exige apagar antes a organização e os pedidos dela (chaves sem exclusão em cascata). Será tratado na tela de exclusão de conta (LGPD).
 
 ## 2026-11-29: cadastro, login e pedidos gravados
 
