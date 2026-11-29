@@ -1,7 +1,7 @@
 -- Testes de acesso indevido (pgTAP). Cada cenário entra como um usuário
 -- autenticado diferente e confere o que ele pode ou não ver e alterar.
 begin;
-select plan(25);
+select plan(28);
 
 -- Usuários de teste (os gatilhos criam perfil e organização pessoal).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -73,6 +73,13 @@ select lives_ok(
      from public.organizations where nome = 'Igreja Esperança' $$,
   'Ana cria solicitação em nome da igreja');
 
+select lives_ok(
+  $$ insert into public.consents (user_id, tipo, versao, concedido) values ('00000000-0000-0000-0000-00000000000a', 'termos', 'v1', true) $$,
+  'Ana registra o próprio consentimento');
+select throws_ok(
+  $$ insert into public.consents (user_id, tipo, versao, concedido) values ('00000000-0000-0000-0000-00000000000b', 'termos', 'v1', true) $$,
+  '42501', null, 'Ana não registra consentimento em nome de Bruno');
+
 -- ---------------------------------------------------------------- Bruno
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', true);
 
@@ -117,8 +124,9 @@ select throws_ok(
 reset role;
 select set_config('request.jwt.claim.sub', '', true);
 set local role anon;
-select is((select count(*)::int from public.requests), 0, 'anônimo não vê solicitações');
+select throws_ok('select count(*) from public.requests', '42501', null, 'anônimo não tem acesso às solicitações');
 select ok((select count(*) from public.categories) > 0, 'anônimo vê o catálogo de categorias');
+select throws_ok('select count(*) from public.profiles', '42501', null, 'anônimo não tem acesso aos perfis');
 
 -- ---------------------------------------------------------------- Admin
 reset role;

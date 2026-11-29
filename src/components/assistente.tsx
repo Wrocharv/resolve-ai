@@ -1,9 +1,31 @@
 "use client";
 
-import { AlertTriangle, ArrowUp, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, ArrowUp, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { publicarSolicitacao } from "@/app/solicitacoes/actions";
 import type { Demanda, ImagemEntrada, MensagemEntrada } from "@/lib/ai/schema";
 import { camposDaDemanda, textoDoAssistente } from "@/lib/demanda-format";
+
+const CHAVE_PENDENTE = "resolveai:pedido-pendente";
+
+type Pendente = { demanda: Demanda; historico: MensagemEntrada[] };
+
+function lerPendente(): Pendente | null {
+  try {
+    const bruto = sessionStorage.getItem(CHAVE_PENDENTE);
+    return bruto ? (JSON.parse(bruto) as Pendente) : null;
+  } catch {
+    return null;
+  }
+}
+
+function descricaoDoHistorico(historico: MensagemEntrada[]) {
+  return historico
+    .filter((m) => m.papel === "usuario")
+    .map((m) => m.texto)
+    .join("\n");
+}
 
 const EXEMPLOS = [
   "Minha geladeira parou de funcionar",
@@ -63,9 +85,15 @@ export function Assistente() {
   const campoTexto = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    // Só depois de montar sabemos se o navegador tem reconhecimento de voz.
+    // Só depois de montar sabemos se o navegador tem reconhecimento de voz
+    // e se há um pedido guardado antes de o usuário ir entrar na conta.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVozDisponivel(obterReconhecimento() !== null);
+    const pendente = lerPendente();
+    if (pendente) {
+      setDemanda(pendente.demanda);
+      setHistorico(pendente.historico);
+    }
     return () => reconhecimento.current?.stop();
   }, []);
 
@@ -147,6 +175,9 @@ export function Assistente() {
     setHistorico([]);
     setDemanda(null);
     setErro(null);
+    try {
+      sessionStorage.removeItem(CHAVE_PENDENTE);
+    } catch {}
     campoTexto.current?.focus();
   }
 
@@ -325,12 +356,71 @@ export function Assistente() {
         </div>
       )}
 
-      {demanda && <CartaoDemanda demanda={demanda} />}
+      {demanda && <CartaoDemanda demanda={demanda} historico={historico} />}
     </div>
   );
 }
 
-function CartaoDemanda({ demanda }: { demanda: Demanda }) {
+function BotaoPublicar({
+  demanda,
+  historico,
+  principal,
+}: {
+  demanda: Demanda;
+  historico: MensagemEntrada[];
+  principal: boolean;
+}) {
+  const router = useRouter();
+  const [publicando, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+
+  function publicar() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await publicarSolicitacao({ demanda, descricaoOriginal: descricaoDoHistorico(historico) });
+      if (r.ok) {
+        try {
+          sessionStorage.removeItem(CHAVE_PENDENTE);
+        } catch {}
+        router.push(`/solicitacoes/${r.id}`);
+        return;
+      }
+      if (r.motivo === "login") {
+        try {
+          sessionStorage.setItem(CHAVE_PENDENTE, JSON.stringify({ demanda, historico } satisfies Pendente));
+        } catch {}
+        router.push("/entrar?destino=/");
+        return;
+      }
+      setErro(r.mensagem);
+    });
+  }
+
+  return (
+    <div className="mt-5">
+      <button
+        type="button"
+        onClick={publicar}
+        disabled={publicando}
+        className={
+          principal
+            ? "inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+            : "inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
+        }
+      >
+        {publicando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+        {principal ? "Confirmar e publicar pedido" : "Publicar mesmo assim"}
+      </button>
+      {erro && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CartaoDemanda({ demanda, historico }: { demanda: Demanda; historico: MensagemEntrada[] }) {
   const campos = camposDaDemanda(demanda);
   return (
     <section
@@ -383,11 +473,10 @@ function CartaoDemanda({ demanda }: { demanda: Demanda }) {
           <p className="mt-2 text-sm text-muted">Responda no campo acima.</p>
         </div>
       ) : (
-        <p className="mt-5 text-sm text-muted">
-          Pedido completo. A publicação para fornecedores será liberada na próxima etapa, junto com o cadastro de
-          contas.
-        </p>
+        <p className="mt-5 text-sm text-muted">Confira as informações. Se estiver tudo certo, publique o pedido.</p>
       )}
+
+      <BotaoPublicar demanda={demanda} historico={historico} principal={demanda.perguntas.length === 0} />
     </section>
   );
 }

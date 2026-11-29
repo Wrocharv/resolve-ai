@@ -27,10 +27,8 @@ $$;
 grant usage on schema auth, public to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
--- Mesmo comportamento padrão do Supabase: tabelas novas recebem grants e a RLS decide.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- Como no projeto em nuvem (exposição automática desligada): nenhum grant
+-- padrão em tabelas novas. As migrações concedem o que cada papel precisa.
 
 create schema if not exists extensions;
 grant usage on schema extensions to anon, authenticated, service_role;
