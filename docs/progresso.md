@@ -8,10 +8,31 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 2. Identidade e tela inicial | Feita, aguardando aprovação visual |
 | 3. Contas e organizações (login, convites, papéis) | Login por e-mail, sessão e publicação prontos e testados no Supabase real; convites de membros e Google pendentes |
 | 4. Catálogo e geografia | Catálogo inicial e Rio Verde no banco; carga completa do IBGE pendente |
-| 5. Fornecedores | Pendente |
+| 5. Fornecedores | Cadastro, painel e regras de acesso prontos; aprovação pela equipe vem com o admin (entrega 8) |
 | 6. Assistente e solicitações | Interpretação, publicação e lista de pedidos prontas; gravação testada no Supabase real; falta testar a IA real |
 | 7. Oportunidades, propostas e chat | Pendente |
 | 8. Admin básico e prontidão | Pendente |
+
+## 2026-11-29: cadastro de fornecedores
+
+**Implementado**
+- Tabelas `suppliers`, `supplier_categories` e `supplier_areas`, com RLS: só a organização dona e a equipe veem o cadastro; visitantes não leem nada.
+- O cadastro nasce "em análise". Só a equipe aprova, recusa ou suspende (gatilho no banco); trocar o CPF/CNPJ volta para análise.
+- Função `cadastrar_fornecedor` grava tudo numa transação: CPF usa a organização pessoal; CNPJ cria a organização da empresa. Uma conta tem um cadastro; um CPF/CNPJ só pode ser cadastrado uma vez.
+- Tela `/fornecedor/cadastro`: pessoa física ou empresa, nome, CPF/CNPJ (validado pelos dígitos), telefone, e-mail, descrição, categorias do catálogo, cidade e distância, urgências, declaração de veracidade. O formulário guarda o que foi digitado quando há erro.
+- Tela `/fornecedor`: situação do cadastro e dados, com o documento mascarado.
+- Link "Fornecedor" no cabeçalho e "Sou fornecedor" no rodapé.
+
+**Testado**
+- 73 testes unitários e de componente, 14 de navegador, 45 de acesso no banco (17 novos de fornecedores), build.
+
+**Testado no Supabase real** (contas de teste criadas e apagadas)
+- Conta nova vê o convite; CPF com dígito errado é recusado sem apagar o formulário; cadastro correto aparece "Em análise" com CPF mascarado, área e categoria; gravado na organização pessoal; o mesmo CPF em outra conta é recusado; visitante não lê fornecedores.
+- Cabeçalho cabe em celulares de 360 px (no celular mostra só o símbolo da marca e "Pedidos").
+
+**Pendente**
+- Envio de documentos (foto do documento, alvará) e edição do cadastro.
+- Tela da equipe para aprovar cadastros (entrega 8). Até lá, a aprovação é feita pela equipe direto no banco.
 
 ## 2026-11-29: teste no Supabase real
 

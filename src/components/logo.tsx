@@ -15,11 +15,12 @@ export function LogoMarca({ className = "h-9 w-9" }: { className?: string }) {
   );
 }
 
-export function Logo() {
+/** textoNoCelular=false esconde o nome em telas estreitas (fica só o símbolo) para caber o menu. */
+export function Logo({ textoNoCelular = true }: { textoNoCelular?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMarca />
-      <span className="text-xl font-extrabold tracking-tight">
+      <span className={`text-xl font-extrabold tracking-tight ${textoNoCelular ? "" : "max-sm:sr-only"}`}>
         Resolve <span className="text-primary">Aí</span>
       </span>
     </span>

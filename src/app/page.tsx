@@ -27,6 +27,9 @@ export default function Inicio() {
           esses serviços.
         </p>
         <p className="mt-2 space-x-4">
+          <Link href="/fornecedor" className="hover:text-foreground hover:underline">
+            Sou fornecedor
+          </Link>
           <Link href="/termos" className="hover:text-foreground hover:underline">
             Termos de Uso
           </Link>

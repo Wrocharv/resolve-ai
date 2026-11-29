@@ -51,3 +51,10 @@ test("termos e privacidade aparecem como minutas", async ({ page }) => {
     await expect(page.getByRole("note")).toContainText("Minuta sujeita à revisão jurídica");
   }
 });
+
+test("área do fornecedor avisa quando não está configurada", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sou fornecedor" }).click();
+  await expect(page.getByRole("heading", { name: "Área do fornecedor" })).toBeVisible();
+  await expect(page.getByText("A área do fornecedor ainda não está configurada neste ambiente.")).toBeVisible();
+});

@@ -17,6 +17,6 @@ export default defineConfig({
     command: `npx next start -p ${PORTA}`,
     url: `http://localhost:${PORTA}`,
     reuseExistingServer: !process.env.CI,
-    env: { ANTHROPIC_API_KEY: "" },
+    env: { ANTHROPIC_API_KEY: "", CHAVE_IA: "" },
   },
 });
