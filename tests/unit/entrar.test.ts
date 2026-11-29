@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const signInWithOtp = vi.fn();
+const verifyOtp = vi.fn();
+const redirect = vi.fn();
 let configurado = true;
 
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: "resolveai.test", "x-forwarded-proto": "https" }),
 }));
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: (...a: unknown[]) => redirect(...a) }));
+vi.mock("@/lib/supabase/consentimento", () => ({ registrarAceiteDosTermos: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
-  criarClienteServidor: async () => (configurado ? { auth: { signInWithOtp } } : null),
+  criarClienteServidor: async () => (configurado ? { auth: { signInWithOtp, verifyOtp } } : null),
 }));
 
-const { entrarComEmail } = await import("@/app/entrar/actions");
+const { entrarComCodigo, entrarComEmail } = await import("@/app/entrar/actions");
 
 function formulario(campos: Record<string, string>) {
   const f = new FormData();
@@ -68,5 +71,39 @@ describe("entrarComEmail", () => {
     signInWithOtp.mockResolvedValue({ error: { status: 429, message: "rate limit" } });
     const r = await entrarComEmail(inicial, formulario({ email: "a@b.com", aceite: "on" }));
     expect(r.mensagem).toContain("Muitas tentativas");
+  });
+});
+
+describe("entrarComCodigo", () => {
+  beforeEach(() => {
+    configurado = true;
+    verifyOtp.mockReset();
+    redirect.mockReset();
+  });
+
+  it("entra com o código e vai para o destino seguro", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    await entrarComCodigo({ mensagem: null }, formulario({ email: "Ana@Exemplo.com", codigo: "123 456", destino: "/equipe" }));
+    expect(verifyOtp).toHaveBeenCalledWith({ email: "ana@exemplo.com", token: "123456", type: "email" });
+    expect(redirect).toHaveBeenCalledWith("/equipe");
+  });
+
+  it("não redireciona para outro site", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    await entrarComCodigo({ mensagem: null }, formulario({ email: "a@b.com", codigo: "123456", destino: "https://golpe.com" }));
+    expect(redirect).toHaveBeenCalledWith("/");
+  });
+
+  it("recusa código mal digitado sem chamar o Supabase", async () => {
+    const r = await entrarComCodigo({ mensagem: null }, formulario({ email: "a@b.com", codigo: "12a" }));
+    expect(r.mensagem).toMatch(/código/);
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando o código está errado ou vencido", async () => {
+    verifyOtp.mockResolvedValue({ error: { status: 403, code: "otp_expired", message: "Token has expired" } });
+    const r = await entrarComCodigo({ mensagem: null }, formulario({ email: "a@b.com", codigo: "123456" }));
+    expect(r.mensagem).toMatch(/incorreto ou vencido/);
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

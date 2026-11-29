@@ -9,7 +9,7 @@ import { FormularioEmail } from "./formulario";
 export const metadata: Metadata = { title: "Entrar" };
 
 const ERROS: Record<string, string> = {
-  link: "O link de acesso expirou ou já foi usado. Peça um novo abaixo.",
+  link: "O link de acesso expirou ou já foi usado. Peça um novo abaixo e, desta vez, digite o código que vem no e-mail.",
   google: "Não foi possível entrar com o Google agora. Use o e-mail.",
 };
 
@@ -54,7 +54,7 @@ export default function Entrar(props: PageProps<"/entrar">) {
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-8">
         <h1 className="text-2xl font-extrabold tracking-tight">Entrar no Resolve Aí</h1>
         <p className="mt-2 text-muted">
-          Sem senha: enviamos um link de acesso para o seu e-mail. Se for a primeira vez, sua conta é criada
+          Sem senha: enviamos um código de acesso para o seu e-mail. Se for a primeira vez, sua conta é criada
           automaticamente.
         </p>
         <div className="mt-6 rounded-3xl border border-border bg-surface p-5 shadow-sm">

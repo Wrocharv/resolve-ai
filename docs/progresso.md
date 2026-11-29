@@ -13,6 +13,16 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 7. Oportunidades, propostas e chat | Oportunidades, propostas, comparação e escolha prontas; chat pendente |
 | 8. Admin básico e prontidão | Painel da equipe (cadastros e taxas) pronto; moderação de conteúdo, métricas e prontidão para lançar pendentes |
 
+## 2026-11-29: site publicado e login por código
+
+- Site no ar em https://resolve-ai-five-rho.vercel.app (Vercel, plano grátis para teste; publica sozinho a cada merge em `main`).
+- O link mágico do e-mail era "gasto" pelo Hotmail/Outlook, que abre os links para conferir. Agora o e-mail traz também um código e a tela de entrar pede esse código (`entrarComCodigo`, `verifyOtp` com `type: "email"`). O link continua funcionando como alternativa.
+- Os modelos de e-mail do Supabase (Magic Link e Confirm signup) precisam mostrar `{{ .Token }}`.
+- O e-mail grátis do Supabase manda poucas mensagens por hora; ligar um SMTP próprio (por exemplo Resend) antes de abrir ao público.
+
+**Testado**
+- 102 unitários, 18 de navegador, build. No Supabase real: o código de 8 números entra e não pode ser usado duas vezes.
+
 ## 2026-11-29: painel da equipe
 
 Endereço: `/equipe` (aparece como "Equipe" no menu só para quem está na tabela `platform_admins`).
