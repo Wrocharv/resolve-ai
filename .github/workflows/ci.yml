@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  banco:
+    name: Migrações e regras RLS
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar PostgreSQL 16 com PostGIS e pgTAP
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-16-postgis-3 postgresql-16-pgtap
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --superuser "$USER"
+      - name: Rodar testes do banco
+        run: ./scripts/test-db.sh
+        env:
+          PGDATABASE: postgres

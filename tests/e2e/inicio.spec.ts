@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+test("página inicial mostra a pergunta central e funciona sem IA configurada", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "O que você precisa resolver hoje?" })).toBeVisible();
+
+  const campo = page.getByLabel("Descreva o que você precisa");
+  await page.getByRole("button", { name: "Preciso de um eletricista ainda hoje" }).click();
+  await expect(campo).toHaveValue("Preciso de um eletricista ainda hoje");
+
+  await page.getByRole("button", { name: "Enviar pedido" }).click();
+  // Sem chave configurada, o erro real aparece. Nada de resposta simulada.
+  await expect(page.getByRole("alert").filter({ hasText: "ainda não está configurado" })).toBeVisible();
+  await expect(page.getByText("Interpretado pela IA")).toHaveCount(0);
+});
+
+test("alterna entre modo claro e escuro", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Usar modo escuro" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Usar modo claro" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});
+
+test("manifesto do PWA está disponível", async ({ request }) => {
+  const resp = await request.get("/manifest.webmanifest");
+  expect(resp.ok()).toBe(true);
+  const manifesto = await resp.json();
+  expect(manifesto.name).toBe("Resolve Aí");
+  expect(manifesto.display).toBe("standalone");
+  for (const icone of manifesto.icons) {
+    expect((await request.get(icone.src)).ok()).toBe(true);
+  }
+});
+
+test("rejeita entrada inválida na API do assistente", async ({ request }) => {
+  const resp = await request.post("/api/assistente", { data: { mensagens: [] } });
+  expect(resp.status()).toBe(400);
+});
