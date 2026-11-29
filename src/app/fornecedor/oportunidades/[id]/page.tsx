@@ -26,9 +26,15 @@ function PropostaEnviada({ o }: { o: Oportunidade }) {
           {ROTULO_PROPOSTA[o.proposta_status!]}
           {o.proposta_validade && ` · válida até ${dataCurta.format(new Date(`${o.proposta_validade}T12:00:00`))}`}
         </p>
-        {o.proposta_status === "aceita" && (
-          <p className="mt-2">O cliente escolheu sua proposta e recebeu seu telefone para combinar o serviço.</p>
-        )}
+        {o.proposta_status === "aceita" &&
+          (o.taxa_status === "pendente" ? (
+            <p className="mt-2">
+              O cliente escolheu sua proposta. Seu telefone é liberado para ele depois do pagamento da taxa de{" "}
+              {reais.format(Number(o.taxa_valor))}. O pagamento online ainda não está disponível; a equipe Resolve Aí combina o pagamento com você.
+            </p>
+          ) : (
+            <p className="mt-2">O cliente escolheu sua proposta e recebeu seu telefone para combinar o serviço.</p>
+          ))}
       </div>
       {editavel && (
         <>
