@@ -30,7 +30,7 @@ function PropostaEnviada({ o }: { o: Oportunidade }) {
           (o.taxa_status === "pendente" ? (
             <p className="mt-2">
               O cliente escolheu sua proposta. Seu telefone é liberado para ele depois do pagamento da taxa de{" "}
-              {reais.format(Number(o.taxa_valor))}. O pagamento online ainda não está disponível; a equipe Resolve Aí combina o pagamento com você.
+              {reais.format(Number(o.taxa_valor))}. O pagamento online ainda não está disponível; a equipe Resolve Aqui combina o pagamento com você.
             </p>
           ) : (
             <p className="mt-2">O cliente escolheu sua proposta e recebeu seu telefone para combinar o serviço.</p>
@@ -132,7 +132,7 @@ export default function OportunidadePage(props: PageProps<"/fornecedor/oportunid
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <Link href="/fornecedor/oportunidades" className="text-sm text-primary hover:underline">
           ← Pedidos para orçar
         </Link>

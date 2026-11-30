@@ -11,7 +11,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(escuro ? "light" : "dark")}
-      className="rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+      className="item-menu rounded-full p-2 text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
       aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}
       title={escuro ? "Usar modo claro" : "Usar modo escuro"}
     >

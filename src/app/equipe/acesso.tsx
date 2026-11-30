@@ -37,7 +37,7 @@ export async function acessoEquipe(
     return {
       aviso: (
         <div className="rounded-3xl border border-dashed border-border p-8 text-center">
-          <p className="font-semibold">Esta área é só da equipe Resolve Aí.</p>
+          <p className="font-semibold">Esta área é só da equipe Resolve Aqui.</p>
           <p className="mt-1 text-sm text-muted">
             Se você deveria ter acesso, peça para um administrador incluir sua conta.
           </p>

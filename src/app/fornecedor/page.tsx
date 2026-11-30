@@ -63,7 +63,7 @@ async function Conteudo() {
         <p className="mt-1 text-sm text-muted">Cadastre seus serviços para receber pedidos de clientes em Rio Verde.</p>
         <Link
           href="/fornecedor/cadastro"
-          className="mt-4 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          className="mt-4 inline-block rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover"
         >
           Fazer meu cadastro
         </Link>
@@ -86,7 +86,7 @@ async function Conteudo() {
       {f.status === "aprovado" && (
         <Link
           href="/fornecedor/oportunidades"
-          className="inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          className="inline-block rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover"
         >
           Ver pedidos para orçar
         </Link>
@@ -118,7 +118,7 @@ export default function FornecedorPage() {
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <h1 className="text-2xl font-extrabold tracking-tight">Área do fornecedor</h1>
         <div className="mt-6">
           <Suspense fallback={<p className="text-muted">Carregando…</p>}>

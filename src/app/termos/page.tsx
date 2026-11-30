@@ -7,7 +7,7 @@ export default function Termos() {
   return (
     <DocumentoLegal titulo="Termos de Uso">
       <p>
-        O Resolve Aí é uma plataforma que conecta pessoas e organizações que precisam de produtos ou serviços a
+        O Resolve Aqui é uma plataforma que conecta pessoas e organizações que precisam de produtos ou serviços a
         fornecedores e profissionais que podem atendê-las. Ao usar a plataforma, você concorda com estes termos.
       </p>
       <h2>1. O que a plataforma faz</h2>

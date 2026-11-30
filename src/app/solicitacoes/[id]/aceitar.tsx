@@ -25,7 +25,7 @@ export function BotaoAceitar({
       <button
         type="button"
         onClick={() => setConfirmando(true)}
-        className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+        className="rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover"
       >
         Escolher esta proposta
       </button>
@@ -54,7 +54,7 @@ export function BotaoAceitar({
               else setErro(r.mensagem);
             })
           }
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-cta px-4 py-2 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
         >
           {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           Confirmar escolha

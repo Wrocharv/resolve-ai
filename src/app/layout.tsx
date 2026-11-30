@@ -10,13 +10,13 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Resolve Aí — Você tem um problema. Nós encontramos a solução.",
-    template: "%s · Resolve Aí",
+    default: "Resolve Aqui — Você tem um problema. Nós encontramos a solução.",
+    template: "%s · Resolve Aqui",
   },
   description:
     "Diga o que você precisa resolver e receba propostas de fornecedores e profissionais da sua região.",
-  applicationName: "Resolve Aí",
-  appleWebApp: { capable: true, title: "Resolve Aí", statusBarStyle: "default" },
+  applicationName: "Resolve Aqui",
+  appleWebApp: { capable: true, title: "Resolve Aqui", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
