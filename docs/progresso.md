@@ -13,6 +13,27 @@ Plano completo no [documento de arquitetura](https://claude.ai/artifact/5jL4ragn
 | 7. Oportunidades, propostas e chat | Oportunidades, propostas, comparação e escolha prontas; chat pendente |
 | 8. Admin básico e prontidão | Painel da equipe (cadastros e taxas) pronto; moderação de conteúdo, métricas e prontidão para lançar pendentes |
 
+## 2026-11-30: IA encontra e convida prestadores (Etapa 1, grátis)
+
+Ideia: o cliente não espera ter alguém cadastrado. A equipe busca no Google Maps quem atende na cidade, inclusive quem não está na plataforma, e convida pelo próprio WhatsApp.
+
+**Implementado**
+- A IA agora devolve, junto com o pedido, o termo para buscar no Google Maps (ex.: "conserto de geladeira") e uma faixa de preço de referência. A faixa aparece no pedido do cliente como estimativa, nunca como orçamento.
+- Assim que o pedido é publicado, o servidor já busca sozinho no Google Maps (`after`, com a chave de serviço do Supabase) e deixa a lista pronta. Sem a chave do Google, não busca e não gera custo.
+- Fluxo: a equipe manda a mensagem perguntando se o prestador tem interesse; quem tiver se cadastra; a equipe aprova; ao ser aprovado ele recebe os pedidos abertos da categoria e cidade e manda a proposta, que aparece para o cliente.
+- Painel `/equipe/convites`: pedidos abertos dos últimos 30 dias, lista do Google Maps (pode refazer a busca com outras palavras) (Places API, Text Search) e os 10 melhores por nota, número de avaliações e distância do centro, só com telefone do Brasil.
+- Botão "Enviar no WhatsApp" abre o WhatsApp de quem está usando com a mensagem pronta (pedido, link de cadastro, "responda SAIR") e marca como convidado. Também "Não tem WhatsApp" e "Respondeu SAIR" (quem sai não volta em nenhuma busca).
+- O cliente vê só "Encontramos X prestadores, já chamamos Y". Nome e telefone ficam só com a equipe (RLS), para o contato passar pela plataforma e pela taxa por cliente fechado.
+- Dados do Google (nome, telefone, nota) são apagados depois de 30 dias; fica só o identificador do lugar, como o Google permite.
+- Migração `20261130000010_convites_prestadores`.
+
+**Para ligar**
+- Chave do Google em `GOOGLE_PLACES_API_KEY` (Vercel), com a "Places API (New)" ativada. Sem a chave o painel avisa e não busca.
+- Custo: 1 chamada por busca. O Google tem cota grátis por mês; acima dela cobra por busca.
+
+**Testado**
+- 18 testes novos no banco, 134 unitários, build. IA real: "geladeira parou de gelar" volta com termo "conserto de geladeira" e faixa de R$ 100 a R$ 600.
+
 ## 2026-11-29: site publicado e login por código
 
 - Site no ar em https://resolve-ai-five-rho.vercel.app (Vercel, plano grátis para teste; publica sozinho a cada merge em `main`).

@@ -16,6 +16,8 @@ export function demandaExemplo(parcial: Partial<Demanda> = {}): Demanda {
     preferencias: [],
     perguntas: ["Qual a marca e o modelo da geladeira?"],
     completa: false,
+    termo_busca: "conserto de geladeira",
+    referencia_preco: { minimo: 150, maximo: 400, observacao: "Depende da peça que precisar trocar." },
     observacao_seguranca: null,
     ...parcial,
   };

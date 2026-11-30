@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
+import { resumoConvites } from "@/lib/convites/dados";
 import { propostasDaSolicitacao } from "@/lib/propostas/dados";
 import { dataCurta, linkWhatsApp, reais, telefoneFormatado } from "@/lib/propostas/formato";
 import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
@@ -36,6 +37,7 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   const detalhes = (s.detalhes ?? {}) as {
     localizacao_informada?: string | null;
     detalhes_tecnicos?: string[];
+    referencia_preco?: { minimo: number; maximo: number; observacao?: string } | null;
   };
   const relacao = s.cities as unknown as { nome: string } | { nome: string }[] | null;
   const cidade = Array.isArray(relacao) ? relacao[0]?.nome : relacao?.nome;
@@ -83,8 +85,46 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
         <p className="mt-1 whitespace-pre-line text-muted">{s.descricao_original}</p>
       </div>
 
+      <ReferenciaPreco referencia={detalhes.referencia_preco ?? null} />
+
       <Propostas supabase={supabase} solicitacaoId={s.id} status={s.status} />
     </article>
+  );
+}
+
+function ReferenciaPreco({ referencia }: { referencia: { minimo: number; maximo: number; observacao?: string } | null }) {
+  if (!referencia) return null;
+  return (
+    <div className="mt-5 rounded-2xl border border-border p-4 text-sm">
+      <p className="font-semibold">Preço de referência</p>
+      <p className="mt-1 text-lg font-bold">
+        {reais.format(referencia.minimo)} a {reais.format(referencia.maximo)}
+      </p>
+      <p className="mt-1 text-muted">
+        {referencia.observacao ? `${referencia.observacao} ` : ""}É uma estimativa da IA para você ter uma noção, não é um
+        orçamento. O preço de verdade vem nas propostas.
+      </p>
+    </div>
+  );
+}
+
+async function Convites({ supabase, solicitacaoId }: { supabase: Cliente; solicitacaoId: string }) {
+  let resumo: Awaited<ReturnType<typeof resumoConvites>>;
+  try {
+    resumo = await resumoConvites(supabase, solicitacaoId);
+  } catch (erro) {
+    console.error("[solicitacao] falha ao carregar convites", erro);
+    return null;
+  }
+  if (!resumo?.buscado || resumo.encontrados === 0) return null;
+  return (
+    <p className="mt-2 rounded-xl bg-surface-muted p-3 text-sm">
+      Encontramos {resumo.encontrados} {resumo.encontrados === 1 ? "prestador" : "prestadores"} em sua região que podem
+      resolver.{" "}
+      {resumo.convidados > 0
+        ? `Já ${resumo.convidados === 1 ? "chamamos 1" : `chamamos ${resumo.convidados}`} e estamos aguardando as propostas.`
+        : "Estamos chamando agora."}
+    </p>
   );
 }
 
@@ -118,6 +158,7 @@ async function Propostas({
   return (
     <section className="mt-6 border-t border-border pt-5">
       <h2 className="text-lg font-bold">Propostas</h2>
+      {aberto && <Convites supabase={supabase} solicitacaoId={solicitacaoId} />}
       {!propostas.length && (
         <p className="mt-2 text-sm text-muted">
           {avisados === 0

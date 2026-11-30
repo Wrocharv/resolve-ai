@@ -34,7 +34,8 @@ describe("ProvedorAnthropic", () => {
     const params = parse.mock.calls[0][0] as Record<string, unknown>;
     expect(params.model).toBe(MODELO_ANTHROPIC_PADRAO);
     expect(params.fallbacks).toBe("default");
-    expect(params.system).toContain("Nunca invente preço");
+    expect(params.system).toContain("Nunca invente marca");
+    expect(params.system).toContain("nunca um orçamento");
   });
 
   it("envia as imagens junto da primeira mensagem do usuário", async () => {

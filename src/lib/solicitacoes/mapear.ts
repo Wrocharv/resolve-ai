@@ -78,6 +78,11 @@ export function demandaParaLinha(entrada: {
       localizacao_informada: d.localizacao,
       detalhes_tecnicos: d.detalhes_tecnicos,
       preferencias: d.preferencias,
+      termo_busca: d.termo_busca?.trim().slice(0, 100) || null,
+      referencia_preco:
+        d.referencia_preco && d.referencia_preco.minimo > 0 && d.referencia_preco.maximo >= d.referencia_preco.minimo
+          ? d.referencia_preco
+          : null,
       origem: "assistente_ia",
     },
     status: "publicada" as const,

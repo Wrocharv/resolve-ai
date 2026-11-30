@@ -1,8 +1,9 @@
-import { ArrowRight, BadgeCheck, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, Megaphone, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
+import { painelConvites } from "@/lib/convites/dados";
 import { painelFornecedores, painelTaxas } from "@/lib/equipe/dados";
 import { reais } from "@/lib/propostas/formato";
 import { acessoEquipe } from "./acesso";
@@ -13,14 +14,16 @@ async function Resumo() {
   const acesso = await acessoEquipe("/equipe");
   if ("aviso" in acesso) return acesso.aviso;
 
-  let emAnalise: number, pendentes: { valor: number }[];
+  let emAnalise: number, pendentes: { valor: number }[], semBusca: number;
   try {
-    const [f, t] = await Promise.all([
+    const [f, t, c] = await Promise.all([
       painelFornecedores(acesso.supabase, "em_analise"),
       painelTaxas(acesso.supabase, "pendente"),
+      painelConvites(acesso.supabase),
     ]);
     emAnalise = f.length;
     pendentes = t;
+    semBusca = c.filter((p) => !p.buscado_em).length;
   } catch (erro) {
     console.error("[equipe] falha no resumo", erro);
     return (
@@ -32,6 +35,13 @@ async function Resumo() {
   const totalPendente = pendentes.reduce((s, t) => s + t.valor, 0);
 
   const cartoes = [
+    {
+      href: "/equipe/convites",
+      Icone: Megaphone,
+      titulo: "Convidar prestadores",
+      numero: semBusca,
+      texto: semBusca === 1 ? "pedido sem busca no Google Maps" : "pedidos sem busca no Google Maps",
+    },
     {
       href: "/equipe/fornecedores",
       Icone: BadgeCheck,
