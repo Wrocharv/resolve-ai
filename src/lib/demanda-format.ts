@@ -1,4 +1,5 @@
-import type { Demanda } from "@/lib/ai/schema";
+import type { Demanda, Pergunta } from "@/lib/ai/schema";
+import { completarLocal } from "@/lib/bairros-rio-verde";
 
 export const TIPO: Record<Demanda["tipo"], string> = {
   produto: "Produto",
@@ -49,6 +50,18 @@ export function camposDaDemanda(d: Demanda): { rotulo: string; valor: string }[]
 /** Texto que entra no histórico como fala do assistente, para a próxima rodada ter contexto. */
 export function textoDoAssistente(d: Demanda): string {
   const partes = [`Entendi: ${d.resumo}`];
-  if (d.perguntas.length) partes.push(`Perguntas: ${d.perguntas.join(" ")}`);
+  if (d.perguntas.length) partes.push(`Perguntas: ${d.perguntas.map((p) => p.texto).join(" ")}`);
   return partes.join("\n");
+}
+
+/** Junta as respostas numa mensagem só, na ordem das perguntas, para a IA. */
+export function montarRespostas(perguntas: Pergunta[], respostas: string[]) {
+  return perguntas
+    .map((p, i) => {
+      const r = respostas[i]?.trim();
+      if (!r) return null;
+      return `${p.texto} Resposta: ${p.sobre_local ? completarLocal(r) : r}`;
+    })
+    .filter(Boolean)
+    .join("\n");
 }
