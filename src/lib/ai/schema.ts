@@ -10,6 +10,20 @@ export const TIPOS_NECESSIDADE = ["produto", "servico", "produto_e_servico", "pr
 export const URGENCIAS = ["imediata", "hoje", "esta_semana", "este_mes", "sem_pressa"] as const;
 export const MODALIDADES = ["presencial", "remoto", "entrega", "indiferente"] as const;
 
+/** Uma pergunta da IA. Cada uma ganha o próprio campo de resposta na tela. */
+export const perguntaSchema = z.object({
+  texto: z.string().describe("A pergunta, curta e direta."),
+  opcoes: z
+    .array(z.string())
+    .max(6)
+    .describe(
+      "De 2 a 6 respostas curtas para o cliente só tocar, quando a pergunta tem respostas comuns (ex.: tipo de cadeira: 'Plástico', 'Madeira', 'Escritório'). Vazio quando a resposta é livre (marca, modelo, medidas). Não inclua 'Outro': o cliente sempre pode escrever.",
+    ),
+  sobre_local: z
+    .boolean()
+    .describe("true quando a pergunta é sobre bairro, endereço ou local do atendimento."),
+});
+
 export const demandaSchema = z.object({
   resumo: z.string().describe("Uma frase curta, em português, do que o usuário precisa."),
   tipo: z.enum(TIPOS_NECESSIDADE),
@@ -32,7 +46,7 @@ export const demandaSchema = z.object({
   detalhes_tecnicos: z.array(z.string()).describe("Fatos técnicos informados pelo usuário ou vistos nas imagens."),
   preferencias: z.array(z.string()),
   perguntas: z
-    .array(z.string())
+    .array(perguntaSchema)
     .max(3)
     .describe("Até 3 perguntas para completar a demanda. Vazio se já estiver completa."),
   completa: z.boolean().describe("true quando já há informação suficiente para fornecedores fazerem propostas."),
@@ -59,6 +73,7 @@ export const demandaSchema = z.object({
 });
 
 export type Demanda = z.infer<typeof demandaSchema>;
+export type Pergunta = z.infer<typeof perguntaSchema>;
 
 const MAX_IMAGEM_BYTES = 5 * 1024 * 1024;
 export const TIPOS_IMAGEM = ["image/jpeg", "image/png", "image/webp"] as const;

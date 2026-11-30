@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Pergunta } from "@/lib/ai/schema";
 import { demandaExemplo } from "./fixtures";
 
 const push = vi.fn();
@@ -10,8 +11,15 @@ vi.mock("@/app/solicitacoes/actions", () => ({ publicarSolicitacao: (...a: unkno
 
 const { Assistente } = await import("@/components/assistente");
 
+const pergunta = (texto: string, extra: Partial<Pergunta> = {}): Pergunta => ({
+  texto,
+  opcoes: [],
+  sobre_local: false,
+  ...extra,
+});
+
 async function pedirDemanda(perguntas: string[] = []) {
-  vi.stubGlobal("fetch", vi.fn(() => respostaJson(200, { demanda: demandaExemplo({ perguntas }) })));
+  vi.stubGlobal("fetch", vi.fn(() => respostaJson(200, { demanda: demandaExemplo({ perguntas: perguntas.map((p) => pergunta(p)) }) })));
   render(<Assistente />);
   fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Geladeira parou" } });
   fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
@@ -125,5 +133,54 @@ describe("<Assistente />", () => {
     await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
     const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
     expect(corpo.mensagens.map((m: { papel: string }) => m.papel)).toEqual(["usuario", "assistente", "usuario"]);
+  });
+
+  it("dá um campo de resposta para cada pergunta, com opções para tocar", async () => {
+    const fetchFalso = vi.fn(() =>
+      respostaJson(200, {
+        demanda: demandaExemplo({
+          perguntas: [
+            pergunta("Em qual bairro de Rio Verde?", { sobre_local: true }),
+            pergunta("Que tipo de cadeira?", { opcoes: ["Plástico", "Madeira"] }),
+            pergunta("Tem um modelo de referência?"),
+          ],
+        }),
+      }),
+    );
+    vi.stubGlobal("fetch", fetchFalso);
+    render(<Assistente />);
+    fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Preciso de cadeiras" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+
+    const bairro = await screen.findByLabelText("Em qual bairro de Rio Verde?");
+    expect(screen.getByLabelText("Que tipo de cadeira?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tem um modelo de referência?")).toBeInTheDocument();
+    const enviarRespostas = screen.getByRole("button", { name: "Enviar respostas" });
+    expect(enviarRespostas).toBeDisabled();
+
+    fireEvent.change(bairro, { target: { value: "Centro" } });
+    fireEvent.click(screen.getByRole("button", { name: "Madeira" }));
+    expect(screen.getByLabelText("Que tipo de cadeira?")).toHaveValue("Madeira");
+    fireEvent.click(enviarRespostas);
+
+    await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
+    const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
+    expect(corpo.mensagens.at(-1)).toEqual({
+      papel: "usuario",
+      texto:
+        "Em qual bairro de Rio Verde? Resposta: Centro, Rio Verde - GO\nQue tipo de cadeira? Resposta: Madeira",
+    });
+  });
+
+  it("recupera pedido guardado com perguntas no formato antigo", async () => {
+    sessionStorage.setItem(
+      "resolveai:pedido-pendente",
+      JSON.stringify({
+        demanda: { ...demandaExemplo(), perguntas: ["Qual a marca?"] },
+        historico: [{ papel: "usuario", texto: "Oi" }],
+      }),
+    );
+    render(<Assistente />);
+    expect(await screen.findByLabelText("Qual a marca?")).toBeInTheDocument();
   });
 });

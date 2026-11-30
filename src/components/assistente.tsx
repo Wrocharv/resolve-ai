@@ -4,8 +4,9 @@ import { AlertTriangle, ArrowRight, ImagePlus, Loader2, Mic, MicOff, RotateCcw, 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { publicarSolicitacao } from "@/app/solicitacoes/actions";
-import type { Demanda, ImagemEntrada, MensagemEntrada } from "@/lib/ai/schema";
-import { camposDaDemanda, textoDoAssistente } from "@/lib/demanda-format";
+import type { Demanda, ImagemEntrada, MensagemEntrada, Pergunta } from "@/lib/ai/schema";
+import { BAIRROS_RIO_VERDE, CIDADE_PADRAO } from "@/lib/bairros-rio-verde";
+import { camposDaDemanda, montarRespostas, textoDoAssistente } from "@/lib/demanda-format";
 
 const CHAVE_PENDENTE = "resolveai:pedido-pendente";
 
@@ -14,7 +15,13 @@ type Pendente = { demanda: Demanda; historico: MensagemEntrada[] };
 function lerPendente(): Pendente | null {
   try {
     const bruto = sessionStorage.getItem(CHAVE_PENDENTE);
-    return bruto ? (JSON.parse(bruto) as Pendente) : null;
+    if (!bruto) return null;
+    const pendente = JSON.parse(bruto) as Pendente;
+    // Pedidos guardados antes desta versão tinham as perguntas como texto simples.
+    const perguntas = (pendente.demanda.perguntas as unknown[]).map((p) =>
+      typeof p === "string" ? { texto: p, opcoes: [], sobre_local: false } : (p as Pergunta),
+    );
+    return { ...pendente, demanda: { ...pendente.demanda, perguntas } };
   } catch {
     return null;
   }
@@ -185,9 +192,9 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
     campoTexto.current?.focus();
   }
 
-  async function enviar(e?: React.FormEvent) {
+  async function enviar(e?: React.FormEvent, respostas?: string) {
     e?.preventDefault();
-    const mensagem = texto.trim();
+    const mensagem = [respostas, texto.trim()].filter(Boolean).join("\n");
     if (!mensagem || carregando) return;
 
     const mensagens: MensagemEntrada[] = [...historico, { papel: "usuario", texto: mensagem }];
@@ -255,7 +262,7 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
           rows={3}
           maxLength={4000}
           placeholder={
-            emConversa ? "Responda às perguntas ou acrescente detalhes" : "Ex.: Meu ar-condicionado está pingando"
+            emConversa ? "Quer acrescentar mais algum detalhe? Escreva aqui" : "Ex.: Meu ar-condicionado está pingando"
           }
           className="block w-full resize-none bg-transparent px-3 py-2 text-base text-foreground outline-none placeholder:text-muted sm:text-lg"
         />
@@ -379,7 +386,16 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
         </div>
       )}
 
-      {demanda && <CartaoDemanda demanda={demanda} historico={historico} />}
+      {demanda && (
+        <CartaoDemanda
+          // Novo conjunto de perguntas = campos de resposta limpos.
+          key={historico.length}
+          demanda={demanda}
+          historico={historico}
+          carregando={carregando}
+          aoResponder={(respostas) => void enviar(undefined, respostas)}
+        />
+      )}
     </div>
   );
 }
@@ -443,7 +459,124 @@ function BotaoPublicar({
   );
 }
 
-function CartaoDemanda({ demanda, historico }: { demanda: Demanda; historico: MensagemEntrada[] }) {
+function PerguntasComResposta({
+  perguntas,
+  carregando,
+  aoResponder,
+}: {
+  perguntas: Pergunta[];
+  carregando: boolean;
+  aoResponder: (texto: string) => void;
+}) {
+  const [respostas, setRespostas] = useState<string[]>(() => perguntas.map(() => ""));
+  const algumaResposta = respostas.some((r) => r.trim());
+
+  function definir(i: number, valor: string) {
+    setRespostas((atuais) => atuais.map((r, j) => (j === i ? valor : r)));
+  }
+
+  function enviarRespostas(e: React.FormEvent) {
+    e.preventDefault();
+    if (!algumaResposta || carregando) return;
+    aoResponder(montarRespostas(perguntas, respostas));
+  }
+
+  return (
+    <form onSubmit={enviarRespostas} className="mt-5 rounded-2xl bg-surface-muted p-4">
+      <h3 className="font-semibold">Para encontrar a melhor solução, me conta:</h3>
+      <p className="mt-0.5 text-sm text-muted">Responda o que souber. Pode deixar em branco o que não souber.</p>
+
+      <ol className="mt-4 space-y-5">
+        {perguntas.map((p, i) => {
+          const id = `resposta-${i}`;
+          return (
+            <li key={`${i}-${p.texto}`}>
+              <label htmlFor={id} className="block font-medium">
+                {p.texto}
+              </label>
+
+              {p.opcoes.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Opções para: ${p.texto}`}>
+                  {p.opcoes.map((op) => {
+                    const marcada = respostas[i] === op;
+                    return (
+                      <button
+                        key={op}
+                        type="button"
+                        aria-pressed={marcada}
+                        onClick={() => definir(i, marcada ? "" : op)}
+                        className={`rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+                          marcada
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-surface text-foreground hover:border-primary"
+                        }`}
+                      >
+                        {op}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <input
+                id={id}
+                type="text"
+                value={respostas[i] ?? ""}
+                onChange={(e) => definir(i, e.target.value)}
+                list={p.sobre_local ? "bairros-rio-verde" : undefined}
+                autoComplete="off"
+                maxLength={500}
+                placeholder={
+                  p.sobre_local
+                    ? `Digite o bairro (${CIDADE_PADRAO})`
+                    : p.opcoes.length > 0
+                      ? "Ou escreva sua resposta"
+                      : "Sua resposta"
+                }
+                className="mt-2 block w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+            </li>
+          );
+        })}
+      </ol>
+
+      {perguntas.some((p) => p.sobre_local) && (
+        <datalist id="bairros-rio-verde">
+          {BAIRROS_RIO_VERDE.map((b) => (
+            <option key={b} value={b} />
+          ))}
+        </datalist>
+      )}
+
+      <button
+        type="submit"
+        disabled={!algumaResposta || carregando}
+        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 py-3 font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+      >
+        {carregando ? (
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        ) : (
+          <>
+            Enviar respostas
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </>
+        )}
+      </button>
+    </form>
+  );
+}
+
+function CartaoDemanda({
+  demanda,
+  historico,
+  carregando,
+  aoResponder,
+}: {
+  demanda: Demanda;
+  historico: MensagemEntrada[];
+  carregando: boolean;
+  aoResponder: (texto: string) => void;
+}) {
   const campos = camposDaDemanda(demanda);
   return (
     <section
@@ -486,15 +619,7 @@ function CartaoDemanda({ demanda, historico }: { demanda: Demanda; historico: Me
       )}
 
       {demanda.perguntas.length > 0 ? (
-        <div className="mt-5 rounded-2xl bg-surface-muted p-4">
-          <h3 className="font-semibold">Para encontrar a melhor solução, me conta:</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {demanda.perguntas.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm text-muted">Responda no campo acima.</p>
-        </div>
+        <PerguntasComResposta perguntas={demanda.perguntas} carregando={carregando} aoResponder={aoResponder} />
       ) : (
         <p className="mt-5 text-sm text-muted">Confira as informações. Se estiver tudo certo, publique o pedido.</p>
       )}

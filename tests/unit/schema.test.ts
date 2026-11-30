@@ -8,7 +8,7 @@ describe("demandaSchema", () => {
   });
 
   it("recusa mais de 3 perguntas", () => {
-    const r = demandaSchema.safeParse(demandaExemplo({ perguntas: ["a", "b", "c", "d"] }));
+    const r = demandaSchema.safeParse(demandaExemplo({ perguntas: ["a", "b", "c", "d"].map((texto) => ({ texto, opcoes: [], sobre_local: false })) }));
     expect(r.success).toBe(false);
   });
 
