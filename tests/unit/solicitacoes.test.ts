@@ -13,6 +13,13 @@ const CATEGORIAS = [
   { id: 22, nome: "Suporte de informática e computadores", slug: "suporte-de-informatica" },
   { id: 23, nome: "Internet, Wi-Fi e cabeamento de rede", slug: "redes-e-internet" },
   { id: 24, nome: "Marketing digital e redes sociais", slug: "marketing-digital" },
+  { id: 30, nome: "Pizza e pizzaria", slug: "pizza" },
+  { id: 31, nome: "Lanche e hambúrguer", slug: "lanches" },
+  { id: 32, nome: "Bolo, doces e salgados", slug: "bolos-e-doces" },
+  { id: 33, nome: "Corte de cabelo e barbearia", slug: "cabelo-e-barbearia" },
+  { id: 34, nome: "Médico (consulta)", slug: "medico" },
+  { id: 35, nome: "Dentista", slug: "dentista" },
+  { id: 36, nome: "Entrega rápida (motoboy)", slug: "entregas-rapidas" },
 ];
 const CIDADES = [{ id: 5218805, nome: "Rio Verde" }];
 
@@ -29,6 +36,16 @@ describe("encontrarCategoria", () => {
     expect(encontrarCategoria({ categoria: "Informática", subcategoria: "Formatação de computador" }, CATEGORIAS)).toBe(22);
     expect(encontrarCategoria({ categoria: "Internet", subcategoria: "Wi-Fi fraco" }, CATEGORIAS)).toBe(23);
     expect(encontrarCategoria({ categoria: "Marketing digital", subcategoria: "Gestão de redes sociais" }, CATEGORIAS)).toBe(24);
+  });
+
+  it("acha comida, beleza, saúde e entregas", () => {
+    expect(encontrarCategoria({ categoria: "Alimentação", subcategoria: "Pizza" }, CATEGORIAS)).toBe(30);
+    expect(encontrarCategoria({ categoria: "Lanches", subcategoria: "Hambúrguer artesanal" }, CATEGORIAS)).toBe(31);
+    expect(encontrarCategoria({ categoria: "Confeitaria", subcategoria: "Doce para aniversário" }, CATEGORIAS)).toBe(32);
+    expect(encontrarCategoria({ categoria: "Beleza", subcategoria: "Corte de cabelo masculino" }, CATEGORIAS)).toBe(33);
+    expect(encontrarCategoria({ categoria: "Saúde", subcategoria: "Médico clínico geral" }, CATEGORIAS)).toBe(34);
+    expect(encontrarCategoria({ categoria: "Dentista", subcategoria: null }, CATEGORIAS)).toBe(35);
+    expect(encontrarCategoria({ categoria: "Entrega", subcategoria: "Motoboy" }, CATEGORIAS)).toBe(36);
   });
 
   it("devolve null quando não há correspondência clara", () => {
