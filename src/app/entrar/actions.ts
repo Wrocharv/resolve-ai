@@ -82,6 +82,72 @@ export async function entrarComCodigo(_anterior: EstadoCodigo, formulario: FormD
   }
 
   await registrarAceiteDosTermos(supabase);
+  // Quem entrou pelo código (primeira vez ou esqueceu a senha) já cria a senha, para não precisar do e-mail de novo.
+  const destino = caminhoSeguro(String(formulario.get("destino") ?? "/"));
+  redirect(`/criar-senha?destino=${encodeURIComponent(destino)}`);
+}
+
+export type EstadoSenha = { mensagem: string | null; email?: string };
+
+const entrarSenhaSchema = z.object({
+  email: z.email("Digite um e-mail válido."),
+  senha: z.string().min(1, "Digite sua senha."),
+});
+
+export async function entrarComSenha(_anterior: EstadoSenha, formulario: FormData): Promise<EstadoSenha> {
+  const dados = entrarSenhaSchema.safeParse({
+    email: String(formulario.get("email") ?? "").trim().toLowerCase(),
+    senha: String(formulario.get("senha") ?? ""),
+  });
+  const email = String(formulario.get("email") ?? "").trim();
+  if (!dados.success) return { mensagem: dados.error.issues[0]?.message ?? "Confira o e-mail e a senha.", email };
+
+  const supabase = await criarClienteServidor();
+  if (!supabase) return { mensagem: "O login ainda não está configurado neste ambiente.", email };
+
+  const { error } = await supabase.auth.signInWithPassword({ email: dados.data.email, password: dados.data.senha });
+  if (error) {
+    if (error.status === 429) return { mensagem: "Muitas tentativas. Aguarde um minuto e tente de novo.", email };
+    if (error.code !== "invalid_credentials") console.error("[entrar] senha recusada", error.code ?? error.message);
+    return {
+      mensagem:
+        "E-mail ou senha incorretos. Se você ainda não criou uma senha, ou esqueceu, toque em “Primeira vez ou esqueceu a senha?”.",
+      email,
+    };
+  }
+  redirect(caminhoSeguro(String(formulario.get("destino") ?? "/")));
+}
+
+const novaSenhaSchema = z
+  .object({
+    senha: z
+      .string()
+      .min(8, "A senha precisa ter pelo menos 8 caracteres.")
+      .max(72, "A senha pode ter no máximo 72 caracteres."),
+    confirmacao: z.string(),
+  })
+  .refine((d) => d.senha === d.confirmacao, { message: "As duas senhas não são iguais. Digite de novo." });
+
+export async function definirSenha(_anterior: EstadoSenha, formulario: FormData): Promise<EstadoSenha> {
+  const dados = novaSenhaSchema.safeParse({
+    senha: String(formulario.get("senha") ?? ""),
+    confirmacao: String(formulario.get("confirmacao") ?? ""),
+  });
+  if (!dados.success) return { mensagem: dados.error.issues[0]?.message ?? "Confira a senha." };
+
+  const supabase = await criarClienteServidor();
+  if (!supabase) return { mensagem: "O login ainda não está configurado neste ambiente." };
+
+  const { error } = await supabase.auth.updateUser({ password: dados.data.senha });
+  // Repetir a senha atual não é problema: ela continua valendo.
+  if (error && error.code !== "same_password") {
+    if (error.code === "weak_password") return { mensagem: "Essa senha é muito fácil. Misture letras e números." };
+    if (error.status === 401 || error.code === "session_not_found" || error.code === "reauthentication_needed") {
+      return { mensagem: "Sua entrada expirou. Volte em Entrar e peça um novo código." };
+    }
+    console.error("[entrar] falha ao salvar senha", error.code ?? error.message);
+    return { mensagem: "Não foi possível salvar a senha agora. Tente de novo em instantes." };
+  }
   redirect(caminhoSeguro(String(formulario.get("destino") ?? "/")));
 }
 
