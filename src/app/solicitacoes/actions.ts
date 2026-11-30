@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { demandaSchema } from "@/lib/ai/schema";
+import { buscarPrestadoresAoPublicar } from "@/lib/convites/automatico";
 import { demandaParaLinha } from "@/lib/solicitacoes/mapear";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -53,6 +55,8 @@ export async function publicarSolicitacao(entrada: unknown): Promise<ResultadoPu
     console.error("[publicar] falha ao gravar", error?.message);
     return { ok: false, motivo: "erro", mensagem: "Não foi possível publicar agora. Tente de novo." };
   }
+  // A busca de prestadores roda depois da resposta, sem atrasar o cliente.
+  after(() => buscarPrestadoresAoPublicar(data.id));
   return { ok: true, id: data.id };
 }
 

@@ -81,7 +81,8 @@ export function mensagemConvite(entrada: { nome: string; resumo: string; cidade:
   return [
     `Olá, ${primeiroNome}! Aqui é do Resolve Aqui${entrada.cidade ? `, de ${entrada.cidade}` : ""}.`,
     `Um cliente acabou de pedir: "${entrada.resumo}".`,
-    `Achamos você no Google Maps e pensamos que pode atender. Quer mandar seu orçamento? O cadastro é grátis: ${entrada.link}`,
+    `Achamos você no Google Maps. Você tem interesse em atender esse tipo de serviço?`,
+    `Se tiver, faça o cadastro grátis neste link: ${entrada.link}\nDepois que a nossa equipe aprovar, você recebe o pedido e manda seu orçamento direto para o cliente.`,
     `Se não quiser receber esses avisos, é só responder SAIR.`,
   ].join("\n\n");
 }

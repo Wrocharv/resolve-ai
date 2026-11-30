@@ -135,6 +135,11 @@ vi.mock("@/lib/supabase/server", () => ({
       : null,
 }));
 
+const tarefasDepois: (() => unknown)[] = [];
+vi.mock("next/server", () => ({ after: (f: () => unknown) => tarefasDepois.push(f) }));
+const buscaAutomatica = vi.fn();
+vi.mock("@/lib/convites/automatico", () => ({ buscarPrestadoresAoPublicar: (id: string) => buscaAutomatica(id) }));
+
 const { publicarSolicitacao } = await import("@/app/solicitacoes/actions");
 
 describe("publicarSolicitacao", () => {
@@ -154,6 +159,15 @@ describe("publicarSolicitacao", () => {
   it("grava na organização pessoal e devolve o id", async () => {
     expect(await publicarSolicitacao(entrada)).toEqual({ ok: true, id: "req-1" });
     expect(inserido[0]).toMatchObject({ organization_id: "org-1", criado_por: "user-1", status: "publicada" });
+  });
+
+  it("depois de responder, já manda a IA procurar prestadores", async () => {
+    tarefasDepois.length = 0;
+    buscaAutomatica.mockReset();
+    await publicarSolicitacao(entrada);
+    expect(buscaAutomatica).not.toHaveBeenCalled();
+    await tarefasDepois[0]();
+    expect(buscaAutomatica).toHaveBeenCalledWith("req-1");
   });
 
   it("pede login quando não há sessão", async () => {

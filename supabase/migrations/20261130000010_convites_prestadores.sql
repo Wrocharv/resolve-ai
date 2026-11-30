@@ -56,6 +56,16 @@ create policy "equipe lê" on public.prospect_optouts for select to authenticate
 grant select on public.prospect_searches, public.prospects, public.prospect_optouts to authenticated;
 grant all on public.prospect_searches, public.prospects, public.prospect_optouts to service_role;
 
+-- Quem pode gerir convites: a equipe, ou o servidor do site (chave de serviço),
+-- que faz a busca sozinho assim que o pedido é publicado.
+create or replace function public.pode_gerir_convites()
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.eh_admin_plataforma()
+      or coalesce(nullif(current_setting('request.jwt.claim.role', true), ''),
+                  nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role';
+$$;
+
 -- Apaga os dados do Google com mais de 30 dias, mantendo place_id e situação.
 create or replace function public.limpar_convites_antigos()
 returns integer
@@ -90,7 +100,7 @@ returns table (
 )
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not public.eh_admin_plataforma() then
+  if not public.pode_gerir_convites() then
     raise exception 'só a equipe acessa o painel' using errcode = '42501';
   end if;
   return query
@@ -123,7 +133,7 @@ declare
   v_termo text := btrim(p_termo);
   v_total integer;
 begin
-  if not public.eh_admin_plataforma() then
+  if not public.pode_gerir_convites() then
     raise exception 'só a equipe busca prestadores' using errcode = '42501';
   end if;
   if jsonb_typeof(p_itens) is distinct from 'array' or jsonb_array_length(p_itens) > 20 then
@@ -199,11 +209,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke execute on function public.limpar_convites_antigos(),
+  public.pode_gerir_convites(),
   public.painel_convites(),
   public.registrar_busca_prestadores(uuid, text, jsonb),
   public.marcar_convite(uuid, public.convite_status),
   public.resumo_convites(uuid) from public, anon;
-grant execute on function public.painel_convites(),
+grant execute on function public.pode_gerir_convites(),
+  public.painel_convites(),
   public.registrar_busca_prestadores(uuid, text, jsonb),
   public.marcar_convite(uuid, public.convite_status),
   public.resumo_convites(uuid) to authenticated, service_role;

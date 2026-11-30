@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { demandaSchema } from "@/lib/ai/schema";
+import { buscarPrestadoresAoPublicar } from "@/lib/convites/automatico";
 import { BuscaFalhouError, BuscaNaoConfiguradaError, buscarNoGoogle } from "@/lib/convites/google";
 import {
   distanciaKm,
@@ -146,5 +147,63 @@ describe("referência de preço e termo de busca no pedido", () => {
 
   it("o esquema da IA aceita os campos novos vazios", () => {
     expect(demandaSchema.parse(demandaExemplo({ referencia_preco: null, termo_busca: null })).referencia_preco).toBeNull();
+  });
+});
+
+describe("busca automática ao publicar", () => {
+  const pedido = {
+    request_id: "p1",
+    resumo: "Geladeira parou",
+    categoria: "Refrigeração",
+    cidade: "Rio Verde",
+    cidade_lat: CENTRO.latitude,
+    cidade_lng: CENTRO.longitude,
+    termo_sugerido: "conserto de geladeira",
+  };
+
+  function supabaseFalso() {
+    const rpc = vi.fn(async (nome: string) =>
+      nome === "painel_convites" ? { data: [pedido], error: null } : { data: 1, error: null },
+    );
+    return { rpc };
+  }
+
+  it("sem chave do Google não faz nada (nenhum custo)", async () => {
+    vi.stubEnv("GOOGLE_PLACES_API_KEY", "");
+    const buscar = vi.fn();
+    const r = await buscarPrestadoresAoPublicar("p1", { criarClienteServico: vi.fn(), buscarNoGoogle: buscar });
+    expect(r).toEqual({ feito: false, motivo: "sem_chave" });
+    expect(buscar).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("com chave, busca pelo termo da IA e grava a lista para a equipe", async () => {
+    vi.stubEnv("GOOGLE_PLACES_API_KEY", "k");
+    const supabase = supabaseFalso();
+    const achado = { place_id: "a", nome: "Frio", telefone: "5564999990001" };
+    const buscar = vi.fn().mockResolvedValue([achado]);
+    const r = await buscarPrestadoresAoPublicar("p1", {
+      criarClienteServico: () => supabase as never,
+      buscarNoGoogle: buscar,
+    });
+    expect(r).toEqual({ feito: true, encontrados: 1 });
+    expect(buscar).toHaveBeenCalledWith(expect.objectContaining({ termo: "conserto de geladeira", cidade: "Rio Verde, GO" }));
+    expect(supabase.rpc).toHaveBeenCalledWith("registrar_busca_prestadores", {
+      p_request: "p1",
+      p_termo: "conserto de geladeira",
+      p_itens: [achado],
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it("falha do Google não derruba nada", async () => {
+    vi.stubEnv("GOOGLE_PLACES_API_KEY", "k");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const r = await buscarPrestadoresAoPublicar("p1", {
+      criarClienteServico: () => supabaseFalso() as never,
+      buscarNoGoogle: vi.fn().mockRejectedValue(new Error("caiu")),
+    });
+    expect(r).toEqual({ feito: false, motivo: "erro" });
+    vi.unstubAllEnvs();
   });
 });

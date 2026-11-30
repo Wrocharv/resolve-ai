@@ -1,6 +1,6 @@
 -- Convites a prestadores do Google Maps (pgTAP).
 begin;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000003c1', 'cliente-c@teste.local', '{}'),
@@ -48,10 +48,19 @@ select is(public.registrar_busca_prestadores('00000000-0000-0000-0000-0000000f30
 select is((select status::text from public.prospects where place_id = 'g1'), 'convidado', 'convidado continua convidado');
 select is((select telefone from public.prospects where place_id = 'g2'), null, 'quem saiu não volta a ter telefone');
 
+-- ---------------------------------------------------------------- Servidor (busca automática ao publicar)
+select set_config('request.jwt.claim.sub', '', true);
+select set_config('request.jwt.claim.role', 'service_role', true);
+select is((select count(*)::int from public.painel_convites()), 1, 'servidor lê o pedido para buscar sozinho');
+select is(public.registrar_busca_prestadores('00000000-0000-0000-0000-0000000f3001', 'geladeira', $j$[
+  {"place_id": "g4", "nome": "Novo Frio", "telefone": "5564999990004"}
+]$j$), 4, 'e grava a busca sem ninguém da equipe');
+select set_config('request.jwt.claim.role', 'authenticated', true);
+
 -- ---------------------------------------------------------------- Cliente de novo
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000003c1', true);
 select is((select buscado::text || ' ' || encontrados || ' ' || convidados from public.resumo_convites('00000000-0000-0000-0000-0000000f3001')),
-  'true 2 1', 'cliente vê só os números: 2 encontrados, 1 convidado');
+  'true 3 1', 'cliente vê só os números: 3 encontrados, 1 convidado');
 select is((select count(*)::int from public.prospects), 0, 'e não lê nome nem telefone de ninguém');
 
 select * from finish();

@@ -98,8 +98,9 @@ async function Lista() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Para cada pedido aberto, busque quem atende na cidade e convide pelo seu WhatsApp. A mensagem já vai pronta, com o
-        link de cadastro. O cliente vê só quantos foram encontrados e convidados, nunca o nome ou o telefone. Mande
+        Assim que um pedido chega, a IA já procura no Google Maps quem atende na cidade e deixa a lista aqui. É só
+        convidar pelo seu WhatsApp: a mensagem já vai pronta, com o link de cadastro. Se a lista não servir, mude as
+        palavras e busque de novo. O cliente vê só quantos foram encontrados e convidados, nunca o nome ou o telefone. Mande
         poucos convites por dia e marque quem responder SAIR.
       </p>
       {!pedidos.length && (
