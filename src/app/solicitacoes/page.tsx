@@ -66,7 +66,12 @@ export default function Solicitacoes() {
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
-        <h1 className="text-2xl font-extrabold tracking-tight">Minhas solicitações</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-extrabold tracking-tight">Minhas solicitações</h1>
+          <Link href="/" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+            + Novo pedido
+          </Link>
+        </div>
         <div className="mt-6">
           <Suspense fallback={<p className="text-muted">Carregando…</p>}>
             <Lista />
