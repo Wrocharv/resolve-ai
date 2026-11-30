@@ -37,7 +37,7 @@ async function Lista() {
     return (
       <div className="rounded-3xl border border-dashed border-border p-8 text-center">
         <p className="font-semibold">Você ainda não tem solicitações.</p>
-        <Link href="/" className="mt-3 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+        <Link href="/" className="mt-3 inline-block rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover">
           Fazer um pedido
         </Link>
       </div>
@@ -65,10 +65,10 @@ export default function Solicitacoes() {
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight">Minhas solicitações</h1>
-          <Link href="/" className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+          <Link href="/" className="rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover">
             + Novo pedido
           </Link>
         </div>

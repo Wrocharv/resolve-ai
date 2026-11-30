@@ -36,7 +36,7 @@ function Acoes({ opcoes }: { opcoes: Opcao[] }) {
               setTexto("");
               setErro(null);
             }}
-            className={`${botao} ${o.destaque ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "border border-border hover:bg-surface-muted"}`}
+            className={`${botao} ${o.destaque ? "bg-cta text-cta-foreground hover:bg-cta-hover" : "border border-border hover:bg-surface-muted"}`}
           >
             {o.rotulo}
           </button>
@@ -83,7 +83,7 @@ function Acoes({ opcoes }: { opcoes: Opcao[] }) {
               } else setErro(r.mensagem);
             })
           }
-          className={`${botao} bg-primary text-primary-foreground hover:bg-primary-hover`}
+          className={`${botao} bg-cta text-cta-foreground hover:bg-cta-hover`}
         >
           {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {aberta.confirmar}

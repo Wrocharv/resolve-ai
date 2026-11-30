@@ -12,7 +12,7 @@ async function MenuConta() {
   const fornecedor = (escondeNoCelular = false) => (
     <Link
       href="/fornecedor"
-      className={`rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted ${escondeNoCelular ? "max-sm:hidden" : ""}`}
+      className={`item-menu rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted ${escondeNoCelular ? "max-sm:hidden" : ""}`}
     >
       Fornecedor
     </Link>
@@ -23,7 +23,7 @@ async function MenuConta() {
         {fornecedor()}
         <Link
           href="/entrar"
-          className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-semibold text-primary hover:bg-surface-muted"
+          className="item-entrar rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-primary-hover sm:px-4"
         >
           Entrar
         </Link>
@@ -38,7 +38,7 @@ async function MenuConta() {
       {daEquipe && (
         <Link
           href="/equipe"
-          className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+          className="item-menu rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
         >
           Equipe
         </Link>
@@ -47,7 +47,7 @@ async function MenuConta() {
       {fornecedor(!!daEquipe)}
       <Link
         href="/solicitacoes"
-        className="rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
+        className="item-menu rounded-full px-2 py-1.5 text-sm sm:px-3 font-medium hover:bg-surface-muted"
       >
         <span className="sm:hidden">Pedidos</span>
         <span className="hidden sm:inline">Solicitações</span>
@@ -55,7 +55,7 @@ async function MenuConta() {
       <form action={sair}>
         <button
           type="submit"
-          className="rounded-full px-2 py-1.5 text-sm sm:px-3 text-muted hover:bg-surface-muted hover:text-foreground"
+          className="item-menu rounded-full px-2 py-1.5 text-sm sm:px-3 text-muted hover:bg-surface-muted hover:text-foreground"
         >
           Sair
         </button>
@@ -64,20 +64,29 @@ async function MenuConta() {
   );
 }
 
-export function Cabecalho() {
+/** capa=true: topo azul da página inicial, emendado com a capa. */
+export function Cabecalho({ capa = false }: { capa?: boolean }) {
   return (
-    <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 py-4 sm:px-6">
-      <Link href="/" aria-label="Resolve Aí, página inicial">
-        <Logo textoNoCelular={false} />
-      </Link>
-      <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Conta">
-        {configSupabase() && (
-          <Suspense fallback={null}>
-            <MenuConta />
-          </Suspense>
-        )}
-        <ThemeToggle />
-      </nav>
+    <header
+      className={
+        capa
+          ? "topo-capa bg-header-hero text-hero-foreground"
+          : "sticky top-0 z-20 border-b border-border bg-surface/85 backdrop-blur"
+      }
+    >
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4">
+        <Link href="/" aria-label="Resolve Aqui, página inicial">
+          <Logo textoNoCelular={false} />
+        </Link>
+        <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Conta">
+          {configSupabase() && (
+            <Suspense fallback={null}>
+              <MenuConta />
+            </Suspense>
+          )}
+          <ThemeToggle />
+        </nav>
+      </div>
     </header>
   );
 }

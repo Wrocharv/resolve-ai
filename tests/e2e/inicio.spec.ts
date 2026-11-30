@@ -27,7 +27,7 @@ test("manifesto do PWA está disponível", async ({ request }) => {
   const resp = await request.get("/manifest.webmanifest");
   expect(resp.ok()).toBe(true);
   const manifesto = await resp.json();
-  expect(manifesto.name).toBe("Resolve Aí");
+  expect(manifesto.name).toBe("Resolve Aqui");
   expect(manifesto.display).toBe("standalone");
   for (const icone of manifesto.icons) {
     expect((await request.get(icone.src)).ok()).toBe(true);
@@ -41,7 +41,7 @@ test("rejeita entrada inválida na API do assistente", async ({ request }) => {
 
 test("tela de entrar avisa quando o login não está configurado", async ({ page }) => {
   await page.goto("/entrar");
-  await expect(page.getByRole("heading", { name: "Entrar no Resolve Aí" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar no Resolve Aqui" })).toBeVisible();
   await expect(page.getByText("O login ainda não está configurado neste ambiente.")).toBeVisible();
 });
 
@@ -70,4 +70,10 @@ test("painel da equipe avisa quando não está configurado", async ({ page }) =>
     await page.goto(caminho);
     await expect(page.getByText("O painel da equipe ainda não está configurado neste ambiente.")).toBeVisible();
   }
+});
+
+test("atalho de categoria preenche o pedido", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Eletricista/ }).click();
+  await expect(page.getByLabel("Descreva o que você precisa")).toHaveValue("Preciso de um eletricista");
 });

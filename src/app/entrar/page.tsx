@@ -52,7 +52,7 @@ export default function Entrar(props: PageProps<"/entrar">) {
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-8">
-        <h1 className="text-2xl font-extrabold tracking-tight">Entrar no Resolve Aí</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Entrar no Resolve Aqui</h1>
         <p className="mt-2 text-muted">
           Sem senha: enviamos um código de acesso para o seu e-mail. Se for a primeira vez, sua conta é criada
           automaticamente.
