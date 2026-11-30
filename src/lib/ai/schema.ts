@@ -15,7 +15,7 @@ export const demandaSchema = z.object({
   tipo: z.enum(TIPOS_NECESSIDADE),
   categoria: z
     .string()
-    .describe("Categoria mais provável, em português, por exemplo 'Refrigeração' ou 'Elétrica'."),
+    .describe("Categoria mais provável, em português, por exemplo 'Refrigeração', 'Elétrica' ou 'Desenvolvimento de aplicativos e sistemas'."),
   subcategoria: z.string().nullable(),
   urgencia: z.enum(URGENCIAS).nullable(),
   quantidade: z
