@@ -36,6 +36,22 @@ export const demandaSchema = z.object({
     .max(3)
     .describe("Até 3 perguntas para completar a demanda. Vazio se já estiver completa."),
   completa: z.boolean().describe("true quando já há informação suficiente para fornecedores fazerem propostas."),
+  termo_busca: z
+    .string()
+    .nullable()
+    .describe(
+      "Como alguém procuraria esse prestador no Google Maps, em poucas palavras e sem cidade. Ex.: 'conserto de geladeira'. null se o pedido não é de prestador local.",
+    ),
+  referencia_preco: z
+    .object({
+      minimo: z.number(),
+      maximo: z.number(),
+      observacao: z.string().describe("Uma frase curta do que faz o preço variar."),
+    })
+    .nullable()
+    .describe(
+      "Faixa aproximada, em reais, que esse serviço costuma custar no interior de Goiás, só como referência para o cliente. null quando não dá para estimar com segurança.",
+    ),
   observacao_seguranca: z
     .string()
     .nullable()
