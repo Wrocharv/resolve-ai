@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Resolve Aí",
-    short_name: "Resolve Aí",
+    name: "Resolve Aqui",
+    short_name: "Resolve Aqui",
     description: "Você tem um problema. Nós encontramos a solução.",
     lang: "pt-BR",
     start_url: "/",

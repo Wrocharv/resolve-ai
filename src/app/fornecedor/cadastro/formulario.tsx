@@ -224,7 +224,7 @@ export function FormularioFornecedor({ areas, cidades }: { areas: AreaComCategor
       <button
         type="submit"
         disabled={enviando}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-cta px-4 py-2.5 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
       >
         {enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
         Enviar cadastro para análise

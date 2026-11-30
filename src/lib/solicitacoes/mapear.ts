@@ -33,7 +33,8 @@ export function encontrarCategoria(demanda: Pick<Demanda, "categoria" | "subcate
 
   let melhor: { id: number; pontos: number } | null = null;
   for (const c of categorias) {
-    const pontos = palavras(c.nome).filter((p) => alvo.includes(p)).length;
+    // Aceita singular e plural: "lanche" casa com "Lanches", "doce" com "doces".
+    const pontos = palavras(c.nome).filter((p) => alvo.includes(p.replace(/s$/, ""))).length;
     if (pontos > 0 && (!melhor || pontos > melhor.pontos)) melhor = { id: c.id, pontos };
   }
   return melhor?.id ?? null;

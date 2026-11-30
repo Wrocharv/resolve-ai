@@ -7,7 +7,7 @@ export default function Privacidade() {
   return (
     <DocumentoLegal titulo="Política de Privacidade">
       <p>
-        Esta política explica quais dados pessoais o Resolve Aí trata, para quê e quais são os seus direitos, nos
+        Esta política explica quais dados pessoais o Resolve Aqui trata, para quê e quais são os seus direitos, nos
         termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).
       </p>
       <h2>1. Dados que coletamos</h2>

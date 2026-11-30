@@ -37,7 +37,7 @@ export default function CadastroFornecedorPage() {
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <Link href="/fornecedor" className="text-sm text-primary hover:underline">
           ← Área do fornecedor
         </Link>

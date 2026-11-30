@@ -4,12 +4,12 @@ import { Cabecalho } from "@/components/cabecalho";
 import { caminhoSeguro } from "@/lib/caminho-seguro";
 import { configSupabase, loginGoogleAtivo } from "@/lib/supabase/config";
 import { entrarComGoogle } from "./actions";
-import { FormularioEmail } from "./formulario";
+import { FormularioEntrar } from "./formulario";
 
 export const metadata: Metadata = { title: "Entrar" };
 
 const ERROS: Record<string, string> = {
-  link: "O link de acesso expirou ou já foi usado. Peça um novo abaixo e, desta vez, digite o código que vem no e-mail.",
+  link: "O link de acesso expirou ou já foi usado. Entre com sua senha ou peça um novo código abaixo.",
   google: "Não foi possível entrar com o Google agora. Use o e-mail.",
 };
 
@@ -41,7 +41,7 @@ async function ConteudoEntrar({ searchParams }: { searchParams: PageProps<"/entr
         </>
       )}
 
-      <FormularioEmail destino={destino} />
+      <FormularioEntrar destino={destino} />
     </>
   );
 }
@@ -52,10 +52,10 @@ export default function Entrar(props: PageProps<"/entrar">) {
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-16 pt-8">
-        <h1 className="text-2xl font-extrabold tracking-tight">Entrar no Resolve Aí</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">Entrar no Resolve Aqui</h1>
         <p className="mt-2 text-muted">
-          Sem senha: enviamos um código de acesso para o seu e-mail. Se for a primeira vez, sua conta é criada
-          automaticamente.
+          Entre com seu e-mail e senha. Primeira vez aqui? Toque em “Primeira vez ou esqueceu a senha?” para criar
+          sua conta.
         </p>
         <div className="mt-6 rounded-3xl border border-border bg-surface p-5 shadow-sm">
           {configurado ? (

@@ -91,7 +91,7 @@ export default function EquipePage() {
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
         <h1 className="text-2xl font-extrabold tracking-tight">Painel da equipe</h1>
         <div className="mt-6">
           <Suspense fallback={<p className="text-muted">Carregando…</p>}>

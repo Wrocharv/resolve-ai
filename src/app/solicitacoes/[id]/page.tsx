@@ -255,10 +255,15 @@ export default function SolicitacaoPage(props: PageProps<"/solicitacoes/[id]">) 
   return (
     <>
       <Cabecalho />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
-        <Link href="/solicitacoes" className="text-sm text-primary hover:underline">
-          ← Minhas solicitações
-        </Link>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/solicitacoes" className="text-sm text-primary hover:underline">
+            ← Minhas solicitações
+          </Link>
+          <Link href="/" className="rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover">
+            + Novo pedido
+          </Link>
+        </div>
         <div className="mt-4">
           <Suspense fallback={<p className="text-muted">Carregando…</p>}>
             <Detalhe params={props.params} />

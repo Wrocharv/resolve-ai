@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowUp, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { publicarSolicitacao } from "@/app/solicitacoes/actions";
@@ -71,7 +71,11 @@ function lerComoBase64(arquivo: File): Promise<string> {
   });
 }
 
-export function Assistente() {
+/** Evento que os atalhos de categoria da página inicial usam para preencher o pedido. */
+export const EVENTO_SUGESTAO = "resolveaqui:sugestao";
+
+/** naCapa=true: o assistente fica sobre a capa azul (exemplos e avisos em branco). */
+export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
   const [texto, setTexto] = useState("");
   const [imagens, setImagens] = useState<ImagemLocal[]>([]);
   const [historico, setHistorico] = useState<MensagemEntrada[]>([]);
@@ -214,13 +218,25 @@ export function Assistente() {
     }
   }
 
+  useEffect(() => {
+    function aoSugerir(e: Event) {
+      const sugestao = (e as CustomEvent<string>).detail;
+      if (typeof sugestao !== "string") return;
+      setTexto(sugestao);
+      campoTexto.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      campoTexto.current?.focus({ preventScroll: true });
+    }
+    window.addEventListener(EVENTO_SUGESTAO, aoSugerir);
+    return () => window.removeEventListener(EVENTO_SUGESTAO, aoSugerir);
+  }, []);
+
   const emConversa = historico.length > 0;
 
   return (
     <div className="space-y-6">
       <form
         onSubmit={enviar}
-        className="rounded-3xl border border-border bg-surface p-3 shadow-sm transition-shadow focus-within:shadow-md"
+        className={`rounded-3xl border bg-surface p-3 transition-shadow sm:p-4 ${naCapa ? "border-transparent shadow-2xl shadow-blue-950/30" : "border-border shadow-sm focus-within:shadow-md"}`}
       >
         <label htmlFor="pedido" className="sr-only">
           Descreva o que você precisa
@@ -241,7 +257,7 @@ export function Assistente() {
           placeholder={
             emConversa ? "Responda às perguntas ou acrescente detalhes" : "Ex.: Meu ar-condicionado está pingando"
           }
-          className="block w-full resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted"
+          className="block w-full resize-none bg-transparent px-3 py-2 text-base text-foreground outline-none placeholder:text-muted sm:text-lg"
         />
 
         {imagens.length > 0 && (
@@ -275,7 +291,7 @@ export function Assistente() {
           />
           <label
             htmlFor="fotos"
-            className="cursor-pointer rounded-full p-2.5 text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            className="cursor-pointer rounded-xl bg-surface-muted p-2.5 text-muted transition-colors hover:bg-border hover:text-foreground"
             title="Anexar foto"
           >
             <ImagePlus className="h-5 w-5" aria-hidden="true" />
@@ -313,20 +329,23 @@ export function Assistente() {
           <button
             type="submit"
             disabled={!texto.trim() || carregando}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-cta px-4 font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
             aria-label="Enviar pedido"
           >
             {carregando ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             ) : (
-              <ArrowUp className="h-5 w-5" aria-hidden="true" />
+              <>
+                Enviar
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </>
             )}
           </button>
         </div>
       </form>
 
       {ouvindo && (
-        <p className="text-center text-sm text-muted" role="status">
+        <p className={`text-center text-sm ${naCapa ? "text-white/85" : "text-muted"}`} role="status">
           Ouvindo… fale seu pedido.
         </p>
       )}
@@ -339,7 +358,7 @@ export function Assistente() {
       )}
 
       {!emConversa && (
-        <div className="flex flex-wrap justify-center gap-2" aria-label="Exemplos de pedidos">
+        <div className={`flex flex-wrap gap-2 ${naCapa ? "" : "justify-center"}`} aria-label="Exemplos de pedidos">
           {EXEMPLOS.map((ex) => (
             <button
               key={ex}
@@ -348,7 +367,11 @@ export function Assistente() {
                 setTexto(ex);
                 campoTexto.current?.focus();
               }}
-              className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-primary hover:text-foreground"
+              className={
+                naCapa
+                  ? "rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
+                  : "rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm text-muted transition-colors hover:border-primary hover:text-foreground"
+              }
             >
               {ex}
             </button>
@@ -404,7 +427,7 @@ function BotaoPublicar({
         disabled={publicando}
         className={
           principal
-            ? "inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+            ? "inline-flex items-center gap-2 rounded-full bg-cta px-5 py-2.5 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
             : "inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
         }
       >
@@ -425,7 +448,7 @@ function CartaoDemanda({ demanda, historico }: { demanda: Demanda; historico: Me
   return (
     <section
       aria-labelledby="titulo-demanda"
-      className="rounded-3xl border border-border bg-surface p-5 shadow-sm sm:p-6"
+      className="rounded-3xl border border-border bg-surface p-5 text-foreground shadow-lg sm:p-6"
     >
       <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

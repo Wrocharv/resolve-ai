@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Identidade Resolve Aí: azul de confiança + verde "resolvido" */
+/* Identidade Resolve Aqui: azul de confiança + verde-limão "resolvido" (visual "Azul vibrante") */
 :root {
   --background: #f8fafc;
   --surface: #ffffff;
@@ -20,6 +20,18 @@
   --warning: #92400e;
   --warning-soft: #fffbeb;
   --ring: #3b82f6;
+  /* Botão principal: verde-limão com texto escuro */
+  --cta: #84cc16;
+  --cta-hover: #a3e635;
+  --cta-foreground: #0f172a;
+  /* Capa azul da página inicial e do topo */
+  --hero: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 45%, #2563eb 70%, #0ea5e9 100%);
+  --hero-foreground: #ffffff;
+  --header-hero: #1e3a8a;
+  --cat-1: #dbeafe;
+  --cat-2: #fef9c3;
+  --cat-3: #cffafe;
+  --cat-4: #fce7f3;
 }
 
 .dark {
@@ -39,6 +51,16 @@
   --warning: #fbbf24;
   --warning-soft: #2a2008;
   --ring: #60a5fa;
+  --cta: #a3e635;
+  --cta-hover: #bef264;
+  --cta-foreground: #0b1120;
+  --hero: linear-gradient(135deg, #0b1a45 0%, #13307f 50%, #1d4ed8 80%, #0369a1 100%);
+  --hero-foreground: #ffffff;
+  --header-hero: #0b1a45;
+  --cat-1: #172554;
+  --cat-2: #3a3207;
+  --cat-3: #083344;
+  --cat-4: #4a0d2e;
 }
 
 @theme inline {
@@ -58,12 +80,59 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-ring: var(--ring);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-header-hero: var(--header-hero);
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
   --font-sans: var(--font-jakarta);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+.bg-hero {
+  background: var(--hero);
+}
+
+/* Brilhos suaves por trás da capa azul */
+.capa-brilho {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Topo sobre a capa azul */
+.topo-capa .item-menu {
+  color: rgb(255 255 255 / 0.9);
+}
+.topo-capa .item-menu:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.topo-capa .item-entrar {
+  background: #fff;
+  color: #1d4ed8;
+}
+.topo-capa .item-entrar:hover {
+  background: #eff6ff;
+}
+.topo-capa .logo-marca rect {
+  fill: #fff;
+}
+.topo-capa .logo-marca path {
+  stroke: #1d4ed8;
+}
+.topo-capa .logo-destaque {
+  color: var(--cta-hover);
 }
 
 :focus-visible {
