@@ -8,7 +8,7 @@ test("página inicial mostra a pergunta central e funciona sem IA configurada", 
   await page.getByRole("button", { name: "Comida" }).click();
   await expect(campo).toHaveValue("Quero uma marmita para o almoço");
 
-  await page.getByRole("button", { name: "Enviar pedido" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
   // Sem chave configurada, o erro real aparece. Nada de resposta simulada.
   await expect(page.getByRole("alert").filter({ hasText: "ainda não está configurado" })).toBeVisible();
   await expect(page.getByText("Interpretado pela IA")).toHaveCount(0);
@@ -76,4 +76,50 @@ test("atalho de categoria preenche o pedido", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Eletricista/ }).click();
   await expect(page.getByLabel("Descreva o que você precisa")).toHaveValue("Preciso de um eletricista");
+});
+
+test("do pedido até o botão final, com perguntas da IA", async ({ page }) => {
+  const comPerguntas = {
+    resumo: "Conserto de chuveiro elétrico que não esquenta",
+    tipo: "servico",
+    categoria: "Elétrica",
+    subcategoria: "Chuveiro",
+    urgencia: "hoje",
+    quantidade: null,
+    orcamento: null,
+    prazo: "hoje",
+    localizacao: null,
+    modalidade: "presencial",
+    detalhes_tecnicos: ["Chuveiro não esquenta"],
+    preferencias: [],
+    perguntas: [
+      { texto: "Em qual bairro?", opcoes: [], sobre_local: true },
+      { texto: "Qual a voltagem?", opcoes: ["127 V", "220 V", "Não sei"], sobre_local: false },
+    ],
+    completa: false,
+    termo_busca: "eletricista",
+    referencia_preco: null,
+    observacao_seguranca: null,
+  };
+  const completa = { ...comPerguntas, localizacao: "Centro, Rio Verde", perguntas: [], completa: true };
+  let chamadas = 0;
+  await page.route("**/api/assistente", (rota) => {
+    chamadas += 1;
+    return rota.fulfill({ json: { demanda: chamadas === 1 ? comPerguntas : completa } });
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Descreva o que você precisa").fill("Meu chuveiro não esquenta");
+  await page.getByRole("button", { name: "Continuar" }).click();
+
+  await expect(page.getByRole("list", { name: "Passo 2 de 3" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pular e enviar meu pedido" })).toBeVisible();
+  await page.getByRole("button", { name: "220 V" }).click();
+  await page.getByRole("button", { name: "Responder e continuar" }).click();
+
+  await expect(page.getByRole("list", { name: "Passo 3 de 3" })).toBeVisible();
+  const enviar = page.getByRole("button", { name: "Enviar meu pedido" });
+  await expect(enviar).toBeInViewport();
+  const caixa = await enviar.boundingBox();
+  expect(caixa?.height).toBeGreaterThanOrEqual(52);
 });
