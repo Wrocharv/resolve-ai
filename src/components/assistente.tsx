@@ -35,10 +35,10 @@ function descricaoDoHistorico(historico: MensagemEntrada[]) {
 }
 
 const EXEMPLOS = [
-  "Minha geladeira parou de funcionar",
   "Preciso de um eletricista ainda hoje",
-  "Quero instalar dez aparelhos de ar-condicionado",
-  "Preciso comprar 300 cadeiras para minha igreja",
+  "Quero uma marmita para o almoço",
+  "Quero marcar um corte de cabelo amanhã",
+  "Preciso de um dentista esta semana",
 ];
 
 const TIPOS_ACEITOS = ["image/jpeg", "image/png", "image/webp"];
@@ -262,7 +262,7 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
           rows={3}
           maxLength={4000}
           placeholder={
-            emConversa ? "Quer acrescentar mais algum detalhe? Escreva aqui" : "Ex.: Meu ar-condicionado está pingando"
+            emConversa ? "Quer acrescentar mais algum detalhe? Escreva aqui" : "Diga o que você precisa: um conserto, uma marmita, um dentista…"
           }
           className="block w-full resize-none bg-transparent px-3 py-2 text-base text-foreground outline-none placeholder:text-muted sm:text-lg"
         />

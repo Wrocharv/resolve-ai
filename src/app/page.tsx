@@ -3,8 +3,7 @@ import { ArrowRight, BadgeCheck, LockKeyhole, MapPin, MessageSquareText } from "
 import { Assistente } from "@/components/assistente";
 import { AtalhosCategorias } from "@/components/atalhos-categorias";
 import { Cabecalho } from "@/components/cabecalho";
-import { PalavraGirando } from "@/components/capa-palavra";
-import { CapaVitrine } from "@/components/capa-vitrine";
+import { CapaCentral } from "@/components/capa-central";
 
 const PASSOS = [
   { titulo: "Conte o problema", texto: "Escreva, fale ou mande uma foto. A IA entende e organiza o seu pedido." },
@@ -31,34 +30,30 @@ export default function Inicio() {
             <path d="M18 34l9 9 19-21" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
 
-          <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[1.25fr_1fr]">
+          <div className="relative mx-auto grid w-full max-w-6xl gap-x-12 gap-y-7 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:items-center">
             <div>
               <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 Agora em Rio Verde (GO)
               </p>
 
-              <h1 className="mt-5 text-[2.35rem] font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
-                <span className="sr-only">Precisa de qualquer coisa? Resolve Aqui.</span>
-                <span aria-hidden="true">
-                  <span className="block">Precisa de</span>
-                  <span className="block whitespace-nowrap">
-                    <PalavraGirando />?
-                  </span>
-                  <span className="mt-2 block">
-                    <span className="underline decoration-lime-400 decoration-[0.1em] underline-offset-[0.14em]">Resolve Aqui.</span>
-                  </span>
-                </span>
+              <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
+                Tudo o que você precisa.{" "}
+                <span className="block text-lime-300">Num lugar só.</span>
               </h1>
 
               <p className="mt-5 max-w-xl text-lg text-white/90 sm:text-xl">
-                Você diz o que precisa. Quem resolve em Rio Verde manda proposta. Você escolhe a melhor.{" "}
-                <strong className="font-bold text-white">De conserto a comida, de cabelo a médico.</strong>
+                Conserto, comida, beleza, saúde, entregas e agendamentos.{" "}
+                <strong className="font-bold text-white">Você pede, quem resolve manda proposta e você escolhe.</strong>
               </p>
+            </div>
 
-              <div className="mt-8">
-                <Assistente naCapa />
-              </div>
+            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <CapaCentral />
+            </div>
+
+            <div>
+              <Assistente naCapa />
 
               <ul className="mt-8 flex flex-col gap-2.5 text-sm font-semibold text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-7">
                 <li className="inline-flex items-center gap-2">
@@ -74,10 +69,6 @@ export default function Inicio() {
                   Grátis para quem pede
                 </li>
               </ul>
-            </div>
-
-            <div className="hidden lg:block">
-              <CapaVitrine />
             </div>
           </div>
         </section>
