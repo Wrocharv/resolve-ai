@@ -112,7 +112,7 @@ async function Lista() {
         {pedidos.map((pedido) => {
           const lista = grupos.get(pedido.request_id) ?? [];
           return (
-            <li key={pedido.request_id} className="space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm">
+            <li key={pedido.request_id} id={`pedido-${pedido.request_id}`} className="scroll-mt-4 space-y-4 rounded-3xl border border-border bg-surface p-5 shadow-sm">
               <div>
                 <p className="text-lg font-bold">{pedido.resumo}</p>
                 <p className="text-sm text-muted">

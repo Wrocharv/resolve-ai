@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
 import { resumoConvites } from "@/lib/convites/dados";
+import { papelNaEquipe } from "@/lib/equipe/dados";
 import { propostasDaSolicitacao } from "@/lib/propostas/dados";
 import { dataCurta, linkWhatsApp, reais, telefoneFormatado } from "@/lib/propostas/formato";
 import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
@@ -117,14 +118,30 @@ async function Convites({ supabase, solicitacaoId }: { supabase: Cliente; solici
     return null;
   }
   if (!resumo?.buscado || resumo.encontrados === 0) return null;
+
+  // Quem é da equipe vê o atalho para a lista com nomes e botões do WhatsApp; o cliente vê só os números.
+  const { data: sessao } = await supabase.auth.getClaims();
+  const usuarioId = sessao?.claims?.sub as string | undefined;
+  const daEquipe = usuarioId ? await papelNaEquipe(supabase, usuarioId).catch(() => null) : null;
+
   return (
-    <p className="mt-2 rounded-xl bg-surface-muted p-3 text-sm">
+    <div className="mt-2 rounded-xl bg-surface-muted p-3 text-sm">
+      <p>
       Encontramos {resumo.encontrados} {resumo.encontrados === 1 ? "prestador" : "prestadores"} em sua região que podem
       resolver.{" "}
       {resumo.convidados > 0
         ? `Já ${resumo.convidados === 1 ? "chamamos 1" : `chamamos ${resumo.convidados}`} e estamos aguardando as propostas.`
         : "Estamos chamando agora."}
-    </p>
+      </p>
+      {daEquipe && (
+        <Link
+          href={`/equipe/convites#pedido-${solicitacaoId}`}
+          className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary-hover"
+        >
+          Equipe: ver os prestadores e convidar
+        </Link>
+      )}
+    </div>
   );
 }
 
