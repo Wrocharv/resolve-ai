@@ -500,10 +500,12 @@ function BotaoPublicar({
   demanda,
   historico,
   principal,
+  dica = "Grátis. Profissionais da sua região recebem e mandam propostas.",
 }: {
   demanda: Demanda;
   historico: MensagemEntrada[];
   principal: boolean;
+  dica?: string;
 }) {
   const router = useRouter();
   const [publicando, iniciar] = useTransition();
@@ -601,10 +603,10 @@ function BotaoPublicar({
           type="button"
           onClick={publicar}
           disabled={publicando}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-surface px-4 font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
+          className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-cta bg-surface px-4 text-lg font-bold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
         >
-          {publicando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-          {publicando ? "Enviando seu pedido…" : "Pular e enviar meu pedido"}
+          {publicando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+          {publicando ? "Enviando seu pedido…" : "Enviar sem responder"}
         </button>
         {mensagemErro}
       </div>
@@ -618,21 +620,24 @@ function BotaoPublicar({
         {conteudoBotao}
       </button>
       {mensagemErro}
-      <p className="mt-2 text-center text-xs text-muted">Grátis. Profissionais da sua região recebem e mandam propostas.</p>
+      <p className="mt-2 text-center text-sm text-muted">{dica}</p>
     </div>
   );
 }
 
 function PerguntasComResposta({
   perguntas,
+  respostas,
+  setRespostas,
   carregando,
   aoResponder,
 }: {
   perguntas: Pergunta[];
+  respostas: string[];
+  setRespostas: React.Dispatch<React.SetStateAction<string[]>>;
   carregando: boolean;
   aoResponder: (texto: string) => void;
 }) {
-  const [respostas, setRespostas] = useState<string[]>(() => perguntas.map(() => ""));
   const algumaResposta = respostas.some((r) => r.trim());
 
   function definir(i: number, valor: string) {
@@ -648,7 +653,9 @@ function PerguntasComResposta({
   return (
     <form onSubmit={enviarRespostas} className="mt-5 rounded-2xl bg-surface-muted p-4">
       <h3 className="text-lg font-bold">Para encontrar a melhor solução, me conta:</h3>
-      <p className="mt-0.5 text-sm text-muted">Responda o que souber. Pode deixar em branco o que não souber.</p>
+      <p className="mt-0.5 text-sm text-muted">
+        É opcional: responda o que souber para receber propostas melhores, ou envie assim mesmo.
+      </p>
 
       <ol className="mt-4 space-y-5">
         {perguntas.map((p, i) => {
@@ -712,25 +719,25 @@ function PerguntasComResposta({
         </datalist>
       )}
 
-      <button
-        type="submit"
-        disabled={!algumaResposta || carregando}
-        className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-md transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {carregando ? (
-          <>
-            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-            Atualizando seu pedido…
-          </>
-        ) : (
-          <>
-            Responder e continuar
-            <ArrowRight className="h-6 w-6" aria-hidden="true" />
-          </>
-        )}
-      </button>
-      {!algumaResposta && (
-        <p className="mt-2 text-center text-xs text-muted">Responda pelo menos uma pergunta para continuar.</p>
+      {/* Sem nenhuma resposta, o botão verde do cartão é o "Enviar meu pedido". */}
+      {algumaResposta && (
+        <button
+          type="submit"
+          disabled={carregando}
+          className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-md transition-colors hover:bg-cta-hover disabled:cursor-wait disabled:opacity-70"
+        >
+          {carregando ? (
+            <>
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+              Atualizando seu pedido…
+            </>
+          ) : (
+            <>
+              Responder e continuar
+              <ArrowRight className="h-6 w-6" aria-hidden="true" />
+            </>
+          )}
+        </button>
       )}
     </form>
   );
@@ -751,6 +758,8 @@ function CartaoDemanda({
 }) {
   const campos = camposDaDemanda(demanda);
   const temPerguntas = demanda.perguntas.length > 0;
+  const [respostas, setRespostas] = useState<string[]>(() => demanda.perguntas.map(() => ""));
+  const algumaResposta = respostas.some((r) => r.trim());
   return (
     <section
       aria-labelledby="titulo-demanda"
@@ -800,12 +809,27 @@ function CartaoDemanda({
       )}
 
       {temPerguntas ? (
-        <PerguntasComResposta perguntas={demanda.perguntas} carregando={carregando} aoResponder={aoResponder} />
+        <PerguntasComResposta
+          perguntas={demanda.perguntas}
+          respostas={respostas}
+          setRespostas={setRespostas}
+          carregando={carregando}
+          aoResponder={aoResponder}
+        />
       ) : (
         <p className="mt-5 font-semibold">Está tudo certo? Então é só enviar.</p>
       )}
 
-      <BotaoPublicar demanda={demanda} historico={historico} principal={!temPerguntas} />
+      <BotaoPublicar
+        demanda={demanda}
+        historico={historico}
+        principal={!algumaResposta}
+        dica={
+          temPerguntas
+            ? "Pode enviar já. Responder as perguntas é opcional."
+            : "Grátis. Profissionais da sua região recebem e mandam propostas."
+        }
+      />
     </section>
   );
 }

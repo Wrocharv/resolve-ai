@@ -53,7 +53,7 @@ describe("<Assistente />", () => {
   it("guarda o pedido e leva para o login quando não há sessão", async () => {
     publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "login", mensagem: "Entre" });
     await pedirDemanda(["Qual a marca?"]);
-    fireEvent.click(screen.getByRole("button", { name: "Pular e enviar meu pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar meu pedido" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/entrar?destino=/&pedido=1"));
     expect(JSON.parse(sessionStorage.getItem("resolveai:pedido-pendente")!).demanda.resumo).toBe(
       "Conserto de geladeira que parou de gelar",
@@ -169,13 +169,15 @@ describe("<Assistente />", () => {
     const bairro = await screen.findByLabelText("Em qual bairro de Rio Verde?");
     expect(screen.getByLabelText("Que tipo de cadeira?")).toBeInTheDocument();
     expect(screen.getByLabelText("Tem um modelo de referência?")).toBeInTheDocument();
-    const enviarRespostas = screen.getByRole("button", { name: "Responder e continuar" });
-    expect(enviarRespostas).toBeDisabled();
+    // Sem resposta, o botão verde é o de enviar o pedido como está.
+    expect(screen.queryByRole("button", { name: "Responder e continuar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar meu pedido" })).toBeEnabled();
 
     fireEvent.change(bairro, { target: { value: "Centro" } });
     fireEvent.click(screen.getByRole("button", { name: "Madeira" }));
     expect(screen.getByLabelText("Que tipo de cadeira?")).toHaveValue("Madeira");
-    fireEvent.click(enviarRespostas);
+    expect(screen.getByRole("button", { name: "Enviar sem responder" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Responder e continuar" }));
 
     await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
     const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
