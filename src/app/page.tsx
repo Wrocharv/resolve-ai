@@ -3,7 +3,7 @@ import { ArrowRight, BadgeCheck, LockKeyhole, MapPin, MessageSquareText } from "
 import { Assistente } from "@/components/assistente";
 import { AtalhosCategorias } from "@/components/atalhos-categorias";
 import { Cabecalho } from "@/components/cabecalho";
-import { CapaCentral } from "@/components/capa-central";
+import { AreasCapa } from "@/components/areas-capa";
 
 const PASSOS = [
   { titulo: "Conte o problema", texto: "Escreva, fale ou mande uma foto. A IA entende e organiza o seu pedido." },
@@ -14,62 +14,49 @@ const PASSOS = [
 export default function Inicio() {
   return (
     <>
-      <Cabecalho capa />
+      <Cabecalho />
 
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-hero text-hero-foreground">
-          <div className="capa-brilho -right-24 -top-32 h-[26rem] w-[26rem] bg-sky-400" aria-hidden="true" />
-          <div className="capa-brilho -bottom-36 -left-32 h-80 w-80 bg-lime-400" aria-hidden="true" />
+        <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-surface to-background dark:from-blue-950/40">
+          <div className="relative mx-auto w-full max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              Agora em Rio Verde (GO)
+            </p>
 
-          {/* Marca d'água: o sinal de "resolvido" da logo, grande no fundo */}
-          <svg
-            viewBox="0 0 64 64"
-            className="pointer-events-none absolute -right-16 top-10 h-[22rem] w-[22rem] text-white/[0.06] sm:-right-10 sm:h-[36rem] sm:w-[36rem]"
-            aria-hidden="true"
-          >
-            <path d="M18 34l9 9 19-21" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+            <h1 className="mt-5 text-[2.7rem] font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
+              Do que você precisa <span className="text-primary">agora?</span>
+            </h1>
 
-          <div className="relative mx-auto grid w-full max-w-6xl gap-x-12 gap-y-7 px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-            <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold">
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-                Agora em Rio Verde (GO)
-              </p>
+            <p className="mx-auto mt-5 max-w-2xl text-xl font-bold sm:text-3xl">
+              A gente tem a solução. Nós resolvemos pra você{" "}
+              <span className="inline-block -rotate-2 rounded-lg bg-cta px-2.5 py-0.5 font-extrabold text-cta-foreground shadow-md">
+                AGORA.
+              </span>
+            </p>
 
-              <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
-                Tudo o que você precisa.{" "}
-                <span className="block text-lime-300">Num lugar só.</span>
-              </h1>
-
-              <p className="mt-5 max-w-xl text-lg text-white/90 sm:text-xl">
-                Conserto, comida, beleza, saúde, entregas e agendamentos.{" "}
-                <strong className="font-bold text-white">Você pede, quem resolve manda proposta e você escolhe.</strong>
-              </p>
+            <div className="mx-auto mt-9 max-w-3xl text-left">
+              <Assistente destaque />
             </div>
 
-            <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <CapaCentral />
+            <div className="mx-auto mt-10 max-w-3xl">
+              <AreasCapa />
             </div>
 
-            <div>
-              <Assistente naCapa />
-
-              <ul className="mt-8 flex flex-col gap-2.5 text-sm font-semibold text-white/90 sm:flex-row sm:flex-wrap sm:gap-x-7">
-                <li className="inline-flex items-center gap-2">
-                  <BadgeCheck className="h-5 w-5 text-lime-300" aria-hidden="true" />
-                  Profissionais verificados
-                </li>
-                <li className="inline-flex items-center gap-2">
-                  <MessageSquareText className="h-5 w-5 text-lime-300" aria-hidden="true" />
-                  Propostas em minutos
-                </li>
-                <li className="inline-flex items-center gap-2">
-                  <LockKeyhole className="h-5 w-5 text-lime-300" aria-hidden="true" />
-                  Grátis para quem pede
-                </li>
-              </ul>
-            </div>
+            <ul className="mt-10 flex flex-col items-center justify-center gap-2.5 text-sm font-semibold text-muted sm:flex-row sm:gap-7">
+              <li className="inline-flex items-center gap-2">
+                <BadgeCheck className="h-5 w-5 text-accent" aria-hidden="true" />
+                Profissionais verificados
+              </li>
+              <li className="inline-flex items-center gap-2">
+                <MessageSquareText className="h-5 w-5 text-accent" aria-hidden="true" />
+                Propostas em minutos
+              </li>
+              <li className="inline-flex items-center gap-2">
+                <LockKeyhole className="h-5 w-5 text-accent" aria-hidden="true" />
+                Grátis para quem pede
+              </li>
+            </ul>
           </div>
         </section>
 

@@ -148,23 +148,3 @@ body {
 }
 
 
-/* Propostas de capa (temporário) */
-@keyframes faixa {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.faixa-esquerda {
-  animation: faixa 40s linear infinite;
-}
-.faixa-direita {
-  animation: faixa 40s linear infinite reverse;
-}
-@keyframes flutua {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-.flutua {
-  animation: flutua 3.2s ease-in-out infinite;
-}
