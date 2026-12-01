@@ -146,3 +146,21 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Capa: palavra que troca no título e propostas chegando na ilustração */
+@keyframes capa-entra {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.capa-palavra {
+  animation: capa-entra 0.45s ease-out both;
+}
+.capa-proposta {
+  animation: capa-entra 0.6s ease-out both;
+}
