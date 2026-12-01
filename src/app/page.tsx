@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, LockKeyhole, MapPin, MessageSquareText } from "
 import { Assistente } from "@/components/assistente";
 import { AtalhosCategorias } from "@/components/atalhos-categorias";
 import { Cabecalho } from "@/components/cabecalho";
+import { AreasCapa } from "@/components/areas-capa";
 
 const PASSOS = [
   { titulo: "Conte o problema", texto: "Escreva, fale ou mande uma foto. A IA entende e organiza o seu pedido." },
@@ -13,40 +14,44 @@ const PASSOS = [
 export default function Inicio() {
   return (
     <>
-      <Cabecalho capa />
+      <Cabecalho />
 
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-hero text-hero-foreground">
-          <div className="capa-brilho -right-24 -top-32 h-[26rem] w-[26rem] bg-sky-400" aria-hidden="true" />
-          <div className="capa-brilho -bottom-36 -left-32 h-80 w-80 bg-lime-400" aria-hidden="true" />
-
-          <div className="relative mx-auto w-full max-w-6xl px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-14">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-sm font-semibold">
+        <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-surface to-background dark:from-blue-950/40">
+          <div className="relative mx-auto w-full max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
               <MapPin className="h-4 w-4" aria-hidden="true" />
-              Agora em Rio Verde (GO)
-            </p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-6xl sm:leading-[1.05]">
-              O que você precisa <span className="text-lime-300">resolver</span> hoje?
-            </h1>
-            <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-xl">
-              Conte o problema do seu jeito. A gente encontra os profissionais certos e eles mandam propostas para você.
+              Em Rio Verde (GO)
             </p>
 
-            <div className="mt-8 max-w-3xl">
-              <Assistente naCapa />
+            <h1 className="mt-5 text-[3.4rem] font-extrabold leading-[1] tracking-tight sm:text-8xl">
+              Pensou? <span className="text-primary">Precisou?</span>
+            </h1>
+
+            <p className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl">
+              A gente resolve.{" "}
+              <span className="inline-block -rotate-2 rounded-xl bg-cta px-3 py-0.5 text-cta-foreground shadow-md">AGORA.</span>
+            </p>
+
+            <div className="mx-auto mt-9 max-w-3xl text-left">
+              <Assistente destaque />
             </div>
 
-            <ul className="mt-8 flex flex-col gap-2.5 text-sm font-semibold text-white/90 sm:flex-row sm:gap-7">
+            <div className="mx-auto mt-10 max-w-3xl">
+              <AreasCapa />
+            </div>
+
+            <ul className="mt-10 flex flex-col items-center justify-center gap-2.5 text-sm font-semibold text-muted sm:flex-row sm:gap-7">
               <li className="inline-flex items-center gap-2">
-                <BadgeCheck className="h-5 w-5 text-lime-300" aria-hidden="true" />
+                <BadgeCheck className="h-5 w-5 text-accent" aria-hidden="true" />
                 Profissionais verificados
               </li>
               <li className="inline-flex items-center gap-2">
-                <MessageSquareText className="h-5 w-5 text-lime-300" aria-hidden="true" />
+                <MessageSquareText className="h-5 w-5 text-accent" aria-hidden="true" />
                 Propostas em minutos
               </li>
               <li className="inline-flex items-center gap-2">
-                <LockKeyhole className="h-5 w-5 text-lime-300" aria-hidden="true" />
+                <LockKeyhole className="h-5 w-5 text-accent" aria-hidden="true" />
                 Grátis para quem pede
               </li>
             </ul>
@@ -55,9 +60,9 @@ export default function Inicio() {
 
         <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="titulo-categorias">
           <h2 id="titulo-categorias" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Do que você precisa?
+            Serviços para a sua casa
           </h2>
-          <p className="mb-6 mt-1 text-muted">Toque numa opção para começar o pedido.</p>
+          <p className="mb-6 mt-1 text-muted">Os pedidos mais comuns. Toque numa opção para começar.</p>
           <AtalhosCategorias />
         </section>
 

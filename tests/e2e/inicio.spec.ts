@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("página inicial mostra a pergunta central e funciona sem IA configurada", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "O que você precisa resolver hoje?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pensou? Precisou?" })).toBeVisible();
 
   const campo = page.getByLabel("Descreva o que você precisa");
-  await page.getByRole("button", { name: "Preciso de um eletricista ainda hoje" }).click();
-  await expect(campo).toHaveValue("Preciso de um eletricista ainda hoje");
+  await page.getByRole("button", { name: "Comida" }).click();
+  await expect(campo).toHaveValue("Quero uma marmita para o almoço");
 
   await page.getByRole("button", { name: "Enviar pedido" }).click();
   // Sem chave configurada, o erro real aparece. Nada de resposta simulada.

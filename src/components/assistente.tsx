@@ -7,6 +7,7 @@ import { publicarSolicitacao } from "@/app/solicitacoes/actions";
 import type { Demanda, ImagemEntrada, MensagemEntrada, Pergunta } from "@/lib/ai/schema";
 import { BAIRROS_RIO_VERDE, CIDADE_PADRAO } from "@/lib/bairros-rio-verde";
 import { camposDaDemanda, montarRespostas, textoDoAssistente } from "@/lib/demanda-format";
+import { useEscrevendo } from "@/components/use-escrevendo";
 
 const CHAVE_PENDENTE = "resolveai:pedido-pendente";
 
@@ -35,10 +36,10 @@ function descricaoDoHistorico(historico: MensagemEntrada[]) {
 }
 
 const EXEMPLOS = [
-  "Minha geladeira parou de funcionar",
   "Preciso de um eletricista ainda hoje",
-  "Quero instalar dez aparelhos de ar-condicionado",
-  "Preciso comprar 300 cadeiras para minha igreja",
+  "Quero uma marmita para o almoço",
+  "Quero marcar um corte de cabelo amanhã",
+  "Preciso de um dentista esta semana",
 ];
 
 const TIPOS_ACEITOS = ["image/jpeg", "image/png", "image/webp"];
@@ -81,8 +82,21 @@ function lerComoBase64(arquivo: File): Promise<string> {
 /** Evento que os atalhos de categoria da página inicial usam para preencher o pedido. */
 export const EVENTO_SUGESTAO = "resolveaqui:sugestao";
 
-/** naCapa=true: o assistente fica sobre a capa azul (exemplos e avisos em branco). */
-export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
+/** Frases que se escrevem sozinhas no campo da capa, para mostrar que dá para pedir de tudo. */
+const FRASES_CAPA = [
+  "Preciso de um eletricista hoje",
+  "Quero uma marmita para o almoço",
+  "Quero cortar o cabelo hoje",
+  "Preciso de um dentista urgente",
+  "Preciso de um frete para mudança",
+  "Preciso que entreguem um pacote",
+];
+
+/**
+ * naCapa=true: o assistente fica sobre a capa azul (exemplos e avisos em branco).
+ * destaque=true: campo grande da capa, com borda azul e frases se escrevendo no lugar dos exemplos.
+ */
+export function Assistente({ naCapa = false, destaque = false }: { naCapa?: boolean; destaque?: boolean }) {
   const [texto, setTexto] = useState("");
   const [imagens, setImagens] = useState<ImagemLocal[]>([]);
   const [historico, setHistorico] = useState<MensagemEntrada[]>([]);
@@ -238,12 +252,19 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
   }, []);
 
   const emConversa = historico.length > 0;
+  const fraseEscrita = useEscrevendo(FRASES_CAPA, destaque && !emConversa && texto === "");
 
   return (
     <div className="space-y-6">
       <form
         onSubmit={enviar}
-        className={`rounded-3xl border bg-surface p-3 transition-shadow sm:p-4 ${naCapa ? "border-transparent shadow-2xl shadow-blue-950/30" : "border-border shadow-sm focus-within:shadow-md"}`}
+        className={`rounded-3xl border bg-surface p-3 transition-shadow sm:p-4 ${
+          destaque
+            ? "border-2 border-primary shadow-2xl shadow-blue-600/20"
+            : naCapa
+              ? "border-transparent shadow-2xl shadow-blue-950/30"
+              : "border-border shadow-sm focus-within:shadow-md"
+        }`}
       >
         <label htmlFor="pedido" className="sr-only">
           Descreva o que você precisa
@@ -262,7 +283,11 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
           rows={3}
           maxLength={4000}
           placeholder={
-            emConversa ? "Quer acrescentar mais algum detalhe? Escreva aqui" : "Ex.: Meu ar-condicionado está pingando"
+            emConversa
+              ? "Quer acrescentar mais algum detalhe? Escreva aqui"
+              : destaque
+                ? `${fraseEscrita}|`
+                : "Diga o que você precisa: um conserto, uma marmita, um dentista…"
           }
           className="block w-full resize-none bg-transparent px-3 py-2 text-base text-foreground outline-none placeholder:text-muted sm:text-lg"
         />
@@ -364,7 +389,7 @@ export function Assistente({ naCapa = false }: { naCapa?: boolean }) {
         </div>
       )}
 
-      {!emConversa && (
+      {!emConversa && !destaque && (
         <div className={`flex flex-wrap gap-2 ${naCapa ? "" : "justify-center"}`} aria-label="Exemplos de pedidos">
           {EXEMPLOS.map((ex) => (
             <button
