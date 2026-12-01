@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
+import { etapaParaCliente, fichaAtendimento } from "@/lib/atendimento/dados";
 import { resumoConvites } from "@/lib/convites/dados";
 import { papelNaEquipe } from "@/lib/equipe/dados";
 import { propostasDaSolicitacao } from "@/lib/propostas/dados";
@@ -11,6 +13,8 @@ import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
 import { ROTULO_STATUS } from "@/lib/solicitacoes/rotulos";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { BotaoAceitar } from "./aceitar";
+import { MeuContato } from "./meu-contato";
+import { PainelAtendimento } from "./painel-atendimento";
 
 export const metadata: Metadata = { title: "Solicitação" };
 
@@ -23,17 +27,36 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   const supabase = await criarClienteServidor();
   if (!supabase) notFound();
   const { data: sessao } = await supabase.auth.getClaims();
-  if (!sessao?.claims?.sub) redirect(`/entrar?destino=/solicitacoes/${id}`);
+  const usuarioId = sessao?.claims?.sub as string | undefined;
+  if (!usuarioId) redirect(`/entrar?destino=/solicitacoes/${id}`);
 
   // A RLS garante que só a organização dona enxerga a solicitação.
   const { data: s } = await supabase
     .from("requests")
     .select(
-      "id, resumo, descricao_original, status, categoria_sugerida, urgencia, quantidade, quantidade_unidade, orcamento_min, orcamento_max, prazo, modalidade, detalhes, created_at, cities(nome)",
+      "id, criado_por, resumo, descricao_original, status, categoria_sugerida, urgencia, quantidade, quantidade_unidade, orcamento_min, orcamento_max, prazo, modalidade, detalhes, created_at, cities(nome)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!s) notFound();
+
+  const aberto = s.status === "publicada" || s.status === "em_negociacao";
+  const [daEquipe, etapa, perfil] = await Promise.all([
+    papelNaEquipe(supabase, usuarioId).catch(() => null),
+    etapaParaCliente(supabase, s.id).catch((erro) => {
+      console.error("[solicitacao] falha ao carregar a etapa", erro);
+      return null;
+    }),
+    s.criado_por === usuarioId
+      ? supabase.from("profiles").select("nome, telefone").eq("id", usuarioId).maybeSingle().then((r) => r.data)
+      : null,
+  ]);
+  const ficha = daEquipe
+    ? await fichaAtendimento(supabase, s.id).catch((erro) => {
+        console.error("[solicitacao] falha ao carregar o atendimento", erro);
+        return null;
+      })
+    : null;
 
   const detalhes = (s.detalhes ?? {}) as {
     localizacao_informada?: string | null;
@@ -63,6 +86,7 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
         {ROTULO_STATUS[s.status as keyof typeof ROTULO_STATUS] ?? s.status}
       </p>
       <h1 className="mt-3 text-2xl font-extrabold tracking-tight">{s.resumo}</h1>
+      <EtapaDoPedido etapa={etapa} />
 
       <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         {linhas.map(([rotulo, valor]) => (
@@ -88,8 +112,45 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
 
       <ReferenciaPreco referencia={detalhes.referencia_preco ?? null} />
 
+      {perfil && !perfil.telefone && aberto && <MeuContato pedidoId={s.id} nome={perfil.nome} />}
+
+      {ficha && (
+        <PainelAtendimento
+          pedidoId={s.id}
+          resumo={s.resumo}
+          linkPedido={`${await origem()}/solicitacoes/${s.id}`}
+          ficha={ficha}
+        />
+      )}
+
       <Propostas supabase={supabase} solicitacaoId={s.id} status={s.status} />
     </article>
+  );
+}
+
+async function origem() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  return `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
+}
+
+/** O que o cliente vê do atendimento: em que etapa está o pedido. */
+function EtapaDoPedido({ etapa }: { etapa: Awaited<ReturnType<typeof etapaParaCliente>> }) {
+  if (!etapa) return null;
+  const texto = {
+    aguardando: null,
+    perdido: null,
+    negociando: "Nossa equipe está cuidando do seu pedido e fala com você pelo WhatsApp.",
+    fechado: `Pedido fechado${etapa.valor_fechado != null ? ` por ${reais.format(etapa.valor_fechado)}` : ""}. Estamos chamando o entregador.`,
+    em_entrega: `Seu pedido saiu para entrega${etapa.entregador ? ` com ${etapa.entregador}` : ""}.`,
+    entregue: "Pedido entregue. Obrigado por usar o Resolve Aqui!",
+  }[etapa.etapa];
+  if (!texto) return null;
+  return (
+    <p role="status" className="mt-3 rounded-2xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">
+      {texto}
+    </p>
   );
 }
 

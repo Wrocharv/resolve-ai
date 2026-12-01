@@ -125,6 +125,9 @@ async function Lista() {
                   {pedido.propostas} {pedido.propostas === 1 ? "proposta" : "propostas"} · {pedido.convidados} de{" "}
                   {pedido.encontrados} convidados
                 </p>
+                <Link href={`/solicitacoes/${pedido.request_id}`} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
+                  Abrir o pedido para falar com o cliente →
+                </Link>
               </div>
               <BuscaPrestadores
                 pedidoId={pedido.request_id}
