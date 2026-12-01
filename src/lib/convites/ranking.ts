@@ -90,3 +90,13 @@ export function mensagemConvite(entrada: { nome: string; resumo: string; cidade:
 export function linkConviteWhatsApp(telefone: string, texto: string) {
   return `https://wa.me/${telefone}?text=${encodeURIComponent(texto)}`;
 }
+
+/** Aviso a um fornecedor já cadastrado: o pedido está na área dele, é só mandar a proposta. */
+export function mensagemCadastrado(entrada: { nome: string; resumo: string; link: string }) {
+  const primeiroNome = entrada.nome.split(/\s+/).slice(0, 3).join(" ");
+  return [
+    `Olá, ${primeiroNome}! Aqui é da equipe Resolve Aqui.`,
+    `Chegou um pedido para você: "${entrada.resumo}".`,
+    `Veja os detalhes e mande sua proposta por aqui: ${entrada.link}`,
+  ].join("\n\n");
+}

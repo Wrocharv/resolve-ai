@@ -196,7 +196,7 @@ async function Convites({ supabase, solicitacaoId }: { supabase: Cliente; solici
       </p>
       {daEquipe && (
         <Link
-          href={`/equipe/convites#pedido-${solicitacaoId}`}
+          href={`/equipe/convites?pedido=${solicitacaoId}`}
           className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary-hover"
         >
           Equipe: ver os prestadores e convidar

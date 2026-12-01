@@ -94,3 +94,13 @@ describe("<PainelAtendimento />", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("valor fechado");
   });
 });
+
+describe("aviso a fornecedor cadastrado", async () => {
+  const { mensagemCadastrado } = await import("@/lib/convites/ranking");
+  it("leva o link da oportunidade", () => {
+    const m = mensagemCadastrado({ nome: "Pizzaria Boa Massa Ltda ME", resumo: "Pizza grande", link: "https://x/fornecedor/oportunidades/1" });
+    expect(m).toContain("Olá, Pizzaria Boa Massa!");
+    expect(m).toContain('"Pizza grande"');
+    expect(m).toContain("https://x/fornecedor/oportunidades/1");
+  });
+});
