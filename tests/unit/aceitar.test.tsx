@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
@@ -32,6 +32,8 @@ describe("<BotaoAceitar />", () => {
     fireEvent.click(screen.getByRole("button", { name: "Escolher esta proposta" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar escolha" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("não pode mais ser aceita");
+    // O erro pode aparecer antes de a transição terminar; "Voltar" fica desativado até lá.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Voltar" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(screen.getByRole("button", { name: "Escolher esta proposta" })).toBeInTheDocument();
   });
