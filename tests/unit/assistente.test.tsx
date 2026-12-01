@@ -69,6 +69,19 @@ describe("<Assistente />", () => {
     expect(await screen.findByRole("button", { name: "Confirmar e publicar pedido" })).toBeInTheDocument();
   });
 
+  it("pede o WhatsApp quando o cliente ainda não informou e publica com ele", async () => {
+    publicarSolicitacao
+      .mockResolvedValueOnce({ ok: false, motivo: "whatsapp", mensagem: "Informe seu WhatsApp" })
+      .mockResolvedValueOnce({ ok: true, id: "abc" });
+    await pedirDemanda([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    const campo = await screen.findByLabelText(/Seu WhatsApp/);
+    fireEvent.change(campo, { target: { value: "(64) 99999-0001" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publicar pedido" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/solicitacoes/abc"));
+    expect(publicarSolicitacao).toHaveBeenLastCalledWith(expect.objectContaining({ whatsapp: "(64) 99999-0001" }));
+  });
+
   it("mostra o erro da publicação", async () => {
     publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "erro", mensagem: "Não foi possível publicar agora." });
     await pedirDemanda([]);

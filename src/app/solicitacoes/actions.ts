@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { demandaSchema } from "@/lib/ai/schema";
+import { normalizarTelefone } from "@/lib/atendimento/mensagens";
 import { buscarPrestadoresAoPublicar } from "@/lib/convites/automatico";
 import { demandaParaLinha } from "@/lib/solicitacoes/mapear";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -11,11 +12,12 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 const entradaSchema = z.object({
   demanda: demandaSchema,
   descricaoOriginal: z.string().trim().min(1).max(4000),
+  whatsapp: z.string().max(40).optional(),
 });
 
 export type ResultadoPublicacao =
   | { ok: true; id: string }
-  | { ok: false; motivo: "nao_configurado" | "login" | "invalido" | "erro"; mensagem: string };
+  | { ok: false; motivo: "nao_configurado" | "login" | "whatsapp" | "invalido" | "erro"; mensagem: string };
 
 export async function publicarSolicitacao(entrada: unknown): Promise<ResultadoPublicacao> {
   const dados = entradaSchema.safeParse(entrada);
@@ -29,6 +31,24 @@ export async function publicarSolicitacao(entrada: unknown): Promise<ResultadoPu
   const { data: sessao } = await supabase.auth.getClaims();
   const usuarioId = sessao?.claims?.sub;
   if (!usuarioId) return { ok: false, motivo: "login", mensagem: "Entre na sua conta para publicar o pedido." };
+
+  // O WhatsApp é obrigatório: é por ele que a equipe negocia com o cliente. Pedido uma vez, fica no perfil.
+  if (dados.data.whatsapp !== undefined) {
+    const telefone = normalizarTelefone(dados.data.whatsapp);
+    if (!telefone) {
+      return { ok: false, motivo: "whatsapp", mensagem: "WhatsApp inválido. Escreva com DDD, por exemplo (64) 99999-0000." };
+    }
+    const { error } = await supabase.from("profiles").update({ telefone }).eq("id", usuarioId);
+    if (error) {
+      console.error("[publicar] falha ao salvar o WhatsApp", error.message);
+      return { ok: false, motivo: "erro", mensagem: "Não foi possível salvar seu WhatsApp. Tente de novo." };
+    }
+  } else {
+    const { data: perfil } = await supabase.from("profiles").select("telefone").eq("id", usuarioId).maybeSingle();
+    if (!perfil?.telefone) {
+      return { ok: false, motivo: "whatsapp", mensagem: "Informe seu WhatsApp para a gente falar com você sobre o pedido." };
+    }
+  }
 
   // Nesta etapa o pedido sai pela organização pessoal; a escolha de organização vem depois.
   const [org, categorias, cidades] = await Promise.all([

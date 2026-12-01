@@ -412,11 +412,17 @@ function BotaoPublicar({
   const router = useRouter();
   const [publicando, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  // null: ainda não sabemos se falta; string: o cliente precisa informar o WhatsApp.
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
 
   function publicar() {
     setErro(null);
     iniciar(async () => {
-      const r = await publicarSolicitacao({ demanda, descricaoOriginal: descricaoDoHistorico(historico) });
+      const r = await publicarSolicitacao({
+        demanda,
+        descricaoOriginal: descricaoDoHistorico(historico),
+        ...(whatsapp !== null ? { whatsapp } : {}),
+      });
       if (r.ok) {
         try {
           sessionStorage.removeItem(CHAVE_PENDENTE);
@@ -431,8 +437,54 @@ function BotaoPublicar({
         router.push("/entrar?destino=/");
         return;
       }
+      if (r.motivo === "whatsapp") {
+        if (whatsapp === null) setWhatsapp("");
+        else setErro(r.mensagem);
+        return;
+      }
       setErro(r.mensagem);
     });
+  }
+
+  if (whatsapp !== null) {
+    return (
+      <form
+        className="mt-5 rounded-2xl border border-primary/40 bg-surface-muted p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          publicar();
+        }}
+      >
+        <label className="block">
+          <span className="font-semibold">Seu WhatsApp</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            É por ele que a gente fala com você sobre o pedido. Só pedimos uma vez.
+          </span>
+          <input
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+            placeholder="(64) 99999-0000"
+            className="mt-2 w-full rounded-xl border border-border bg-surface px-3 py-2 text-base focus:border-primary focus:outline-none"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={publicando}
+          className="mt-3 inline-flex items-center gap-2 rounded-full bg-cta px-5 py-2.5 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
+        >
+          {publicando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+          Publicar pedido
+        </button>
+        {erro && (
+          <p role="alert" className="mt-2 text-sm text-danger">
+            {erro}
+          </p>
+        )}
+      </form>
+    );
   }
 
   return (

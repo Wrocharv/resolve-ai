@@ -111,6 +111,7 @@ describe("caminhoSeguro", () => {
 type Resposta = { data: unknown; error: unknown };
 const respostas: Record<string, Resposta> = {};
 const inserido: unknown[] = [];
+const atualizado: unknown[] = [];
 let claims: { sub?: string } | null = null;
 let configurado = true;
 
@@ -119,6 +120,11 @@ function consulta(tabela: string) {
     select: () => q,
     eq: () => q,
     single: async () => respostas[tabela],
+    maybeSingle: async () => respostas[tabela],
+    update: (linha: unknown) => {
+      atualizado.push(linha);
+      return q;
+    },
     insert: (linha: unknown) => {
       inserido.push(linha);
       return q;
@@ -147,6 +153,8 @@ describe("publicarSolicitacao", () => {
     configurado = true;
     claims = { sub: "user-1" };
     inserido.length = 0;
+    atualizado.length = 0;
+    respostas.profiles = { data: { telefone: "64999990001" }, error: null };
     respostas.organizations = { data: { id: "org-1" }, error: null };
     respostas.categories = { data: CATEGORIAS, error: null };
     respostas.cities = { data: CIDADES, error: null };
@@ -186,6 +194,23 @@ describe("publicarSolicitacao", () => {
       ok: false,
       motivo: "invalido",
     });
+  });
+
+  it("exige o WhatsApp de quem ainda não informou", async () => {
+    respostas.profiles = { data: { telefone: null }, error: null };
+    expect(await publicarSolicitacao(entrada)).toMatchObject({ ok: false, motivo: "whatsapp" });
+    expect(inserido).toHaveLength(0);
+  });
+
+  it("salva o WhatsApp informado no perfil e publica", async () => {
+    respostas.profiles = { data: null, error: null };
+    expect(await publicarSolicitacao({ ...entrada, whatsapp: "(64) 99999-0002" })).toEqual({ ok: true, id: "req-1" });
+    expect(atualizado[0]).toEqual({ telefone: "64999990002" });
+  });
+
+  it("recusa WhatsApp inválido sem publicar", async () => {
+    expect(await publicarSolicitacao({ ...entrada, whatsapp: "123" })).toMatchObject({ ok: false, motivo: "whatsapp" });
+    expect(inserido).toHaveLength(0);
   });
 
   it("informa erro quando o banco recusa", async () => {
