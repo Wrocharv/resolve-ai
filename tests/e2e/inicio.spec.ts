@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("página inicial mostra a pergunta central e funciona sem IA configurada", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Do que você precisa agora?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pensou? Precisou?" })).toBeVisible();
 
   const campo = page.getByLabel("Descreva o que você precisa");
   await page.getByRole("button", { name: "Comida" }).click();

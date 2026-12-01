@@ -84,7 +84,7 @@ export const EVENTO_SUGESTAO = "resolveaqui:sugestao";
 
 /** Frases que se escrevem sozinhas no campo da capa, para mostrar que dá para pedir de tudo. */
 const FRASES_CAPA = [
-  "Preciso de um eletricista agora",
+  "Preciso de um eletricista hoje",
   "Quero uma marmita para o almoço",
   "Quero cortar o cabelo hoje",
   "Preciso de um dentista urgente",

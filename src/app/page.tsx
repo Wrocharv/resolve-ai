@@ -21,18 +21,16 @@ export default function Inicio() {
           <div className="relative mx-auto w-full max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
               <MapPin className="h-4 w-4" aria-hidden="true" />
-              Agora em Rio Verde (GO)
+              Em Rio Verde (GO)
             </p>
 
-            <h1 className="mt-5 text-[2.7rem] font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
-              Do que você precisa <span className="text-primary">agora?</span>
+            <h1 className="mt-5 text-[3.4rem] font-extrabold leading-[1] tracking-tight sm:text-8xl">
+              Pensou? <span className="text-primary">Precisou?</span>
             </h1>
 
-            <p className="mx-auto mt-5 max-w-2xl text-xl font-bold sm:text-3xl">
-              A gente tem a solução. Nós resolvemos pra você{" "}
-              <span className="inline-block -rotate-2 rounded-lg bg-cta px-2.5 py-0.5 font-extrabold text-cta-foreground shadow-md">
-                AGORA.
-              </span>
+            <p className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl">
+              A gente resolve.{" "}
+              <span className="inline-block -rotate-2 rounded-xl bg-cta px-3 py-0.5 text-cta-foreground shadow-md">AGORA.</span>
             </p>
 
             <div className="mx-auto mt-9 max-w-3xl text-left">
