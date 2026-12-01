@@ -75,9 +75,9 @@ export default function Inicio() {
 
         <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16" aria-labelledby="titulo-categorias">
           <h2 id="titulo-categorias" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Do que você precisa?
+            Serviços para a sua casa
           </h2>
-          <p className="mb-6 mt-1 text-muted">Toque numa opção para começar o pedido.</p>
+          <p className="mb-6 mt-1 text-muted">Os pedidos mais comuns. Toque numa opção para começar.</p>
           <AtalhosCategorias />
         </section>
 
