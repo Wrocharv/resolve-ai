@@ -113,10 +113,11 @@ test("do pedido até o botão final, com perguntas da IA", async ({ page }) => {
   await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page.getByRole("list", { name: "Passo 2 de 3" })).toBeVisible();
-  // Sem resposta, o botão verde envia o pedido como está e fica à vista.
-  await expect(page.getByRole("button", { name: "Enviar meu pedido" })).toBeInViewport();
+  // "Pular e enviar meu pedido" é o botão grande, sempre à vista.
+  const pular = page.getByRole("button", { name: "Pular e enviar meu pedido" });
+  await expect(pular).toBeInViewport();
+  expect((await pular.boundingBox())?.height).toBeGreaterThanOrEqual(60);
   await page.getByRole("button", { name: "220 V" }).click();
-  await expect(page.getByRole("button", { name: "Enviar sem responder" })).toBeVisible();
   await page.getByRole("button", { name: "Responder e continuar" }).click();
 
   await expect(page.getByRole("list", { name: "Passo 3 de 3" })).toBeVisible();
