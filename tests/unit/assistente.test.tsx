@@ -22,7 +22,7 @@ async function pedirDemanda(perguntas: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(() => respostaJson(200, { demanda: demandaExemplo({ perguntas: perguntas.map((p) => pergunta(p)) }) })));
   render(<Assistente />);
   fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Geladeira parou" } });
-  fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
   await screen.findByText(/Interpretado pela IA/);
 }
 
@@ -42,7 +42,7 @@ describe("<Assistente />", () => {
   it("publica o pedido completo e abre a solicitação", async () => {
     publicarSolicitacao.mockResolvedValue({ ok: true, id: "abc" });
     await pedirDemanda([]);
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar meu pedido" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/solicitacoes/abc"));
     expect(publicarSolicitacao).toHaveBeenCalledWith({
       demanda: demandaExemplo({ perguntas: [] }),
@@ -53,8 +53,8 @@ describe("<Assistente />", () => {
   it("guarda o pedido e leva para o login quando não há sessão", async () => {
     publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "login", mensagem: "Entre" });
     await pedirDemanda(["Qual a marca?"]);
-    fireEvent.click(screen.getByRole("button", { name: "Publicar mesmo assim" }));
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/entrar?destino=/"));
+    fireEvent.click(screen.getByRole("button", { name: "Pular e enviar meu pedido" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/entrar?destino=/&pedido=1"));
     expect(JSON.parse(sessionStorage.getItem("resolveai:pedido-pendente")!).demanda.resumo).toBe(
       "Conserto de geladeira que parou de gelar",
     );
@@ -66,7 +66,8 @@ describe("<Assistente />", () => {
       JSON.stringify({ demanda: demandaExemplo({ perguntas: [] }), historico: [{ papel: "usuario", texto: "Oi" }] }),
     );
     render(<Assistente />);
-    expect(await screen.findByRole("button", { name: "Confirmar e publicar pedido" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Enviar meu pedido" })).toBeInTheDocument();
+    expect(screen.getByText(/você entrou na sua conta/)).toBeInTheDocument();
   });
 
   it("pede o WhatsApp quando o cliente ainda não informou e publica com ele", async () => {
@@ -74,10 +75,10 @@ describe("<Assistente />", () => {
       .mockResolvedValueOnce({ ok: false, motivo: "whatsapp", mensagem: "Informe seu WhatsApp" })
       .mockResolvedValueOnce({ ok: true, id: "abc" });
     await pedirDemanda([]);
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar meu pedido" }));
     const campo = await screen.findByLabelText(/Seu WhatsApp/);
     fireEvent.change(campo, { target: { value: "(64) 99999-0001" } });
-    fireEvent.click(screen.getByRole("button", { name: "Publicar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar meu pedido" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/solicitacoes/abc"));
     expect(publicarSolicitacao).toHaveBeenLastCalledWith(expect.objectContaining({ whatsapp: "(64) 99999-0001" }));
   });
@@ -85,7 +86,7 @@ describe("<Assistente />", () => {
   it("mostra o erro da publicação", async () => {
     publicarSolicitacao.mockResolvedValue({ ok: false, motivo: "erro", mensagem: "Não foi possível publicar agora." });
     await pedirDemanda([]);
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar e publicar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar meu pedido" }));
     expect(await screen.findByText("Não foi possível publicar agora.")).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
@@ -98,7 +99,7 @@ describe("<Assistente />", () => {
 
   it("não permite enviar pedido vazio", () => {
     render(<Assistente />);
-    expect(screen.getByRole("button", { name: "Enviar pedido" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
   });
 
   it("mostra a demanda e as perguntas devolvidas pela IA", async () => {
@@ -108,7 +109,7 @@ describe("<Assistente />", () => {
     fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), {
       target: { value: "Minha geladeira parou" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
     expect(await screen.findByRole("heading", { name: "Conserto de geladeira que parou de gelar" })).toBeInTheDocument();
     expect(screen.getByText("Qual a marca e o modelo da geladeira?")).toBeInTheDocument();
@@ -128,7 +129,7 @@ describe("<Assistente />", () => {
     );
     render(<Assistente />);
     fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Oi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("ainda não está configurado");
     expect(screen.queryByText(/Interpretado pela IA/)).not.toBeInTheDocument();
   });
@@ -139,10 +140,10 @@ describe("<Assistente />", () => {
     render(<Assistente />);
     const campo = screen.getByLabelText("Descreva o que você precisa");
     fireEvent.change(campo, { target: { value: "Geladeira parou" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     await screen.findByText(/Interpretado pela IA/);
     fireEvent.change(campo, { target: { value: "Brastemp Frost Free" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Acrescentar ao pedido" }));
     await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
     const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
     expect(corpo.mensagens.map((m: { papel: string }) => m.papel)).toEqual(["usuario", "assistente", "usuario"]);
@@ -163,12 +164,12 @@ describe("<Assistente />", () => {
     vi.stubGlobal("fetch", fetchFalso);
     render(<Assistente />);
     fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Preciso de cadeiras" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
     const bairro = await screen.findByLabelText("Em qual bairro de Rio Verde?");
     expect(screen.getByLabelText("Que tipo de cadeira?")).toBeInTheDocument();
     expect(screen.getByLabelText("Tem um modelo de referência?")).toBeInTheDocument();
-    const enviarRespostas = screen.getByRole("button", { name: "Enviar respostas" });
+    const enviarRespostas = screen.getByRole("button", { name: "Responder e continuar" });
     expect(enviarRespostas).toBeDisabled();
 
     fireEvent.change(bairro, { target: { value: "Centro" } });

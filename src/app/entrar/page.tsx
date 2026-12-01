@@ -17,9 +17,15 @@ async function ConteudoEntrar({ searchParams }: { searchParams: PageProps<"/entr
   const params = await searchParams;
   const destino = caminhoSeguro(typeof params.destino === "string" ? params.destino : "/");
   const erro = typeof params.erro === "string" ? ERROS[params.erro] : undefined;
+  const comPedido = params.pedido === "1";
 
   return (
     <>
+      {comPedido && (
+        <p role="status" className="mb-4 rounded-xl bg-accent-soft px-3 py-2.5 text-sm font-semibold text-accent">
+          Seu pedido está guardado. Entre na sua conta e, na volta, toque em “Enviar meu pedido” para terminar.
+        </p>
+      )}
       {erro && (
         <p role="alert" className="mb-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
           {erro}

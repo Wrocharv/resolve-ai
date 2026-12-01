@@ -17,7 +17,7 @@ export default function Inicio() {
       <Cabecalho />
 
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-gradient-to-b from-blue-50 via-surface to-background dark:from-blue-950/40">
+        <section className="relative overflow-clip bg-gradient-to-b from-blue-50 via-surface to-background dark:from-blue-950/40">
           <div className="relative mx-auto w-full max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
               <MapPin className="h-4 w-4" aria-hidden="true" />

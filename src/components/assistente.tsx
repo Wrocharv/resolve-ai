@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Send, Sparkles, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, ImagePlus, Loader2, Mic, MicOff, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { publicarSolicitacao } from "@/app/solicitacoes/actions";
@@ -108,6 +108,9 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
   const reconhecimento = useRef<ReconhecimentoVoz | null>(null);
   const inputArquivo = useRef<HTMLInputElement>(null);
   const campoTexto = useRef<HTMLTextAreaElement>(null);
+  const cartao = useRef<HTMLDivElement>(null);
+  // true quando o pedido foi guardado para o cliente entrar na conta e ele acabou de voltar.
+  const [voltouDoLogin, setVoltouDoLogin] = useState(false);
 
   useEffect(() => {
     // Só depois de montar sabemos se o navegador tem reconhecimento de voz
@@ -118,6 +121,7 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
     if (pendente) {
       setDemanda(pendente.demanda);
       setHistorico(pendente.historico);
+      setVoltouDoLogin(true);
     }
     return () => reconhecimento.current?.stop();
   }, []);
@@ -200,6 +204,7 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
     setHistorico([]);
     setDemanda(null);
     setErro(null);
+    setVoltouDoLogin(false);
     try {
       sessionStorage.removeItem(CHAVE_PENDENTE);
     } catch {}
@@ -230,6 +235,7 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
       }
       const nova = corpo.demanda as Demanda;
       setDemanda(nova);
+      setVoltouDoLogin(false);
       setHistorico([...mensagens, { papel: "assistente", texto: textoDoAssistente(nova) }]);
       setTexto("");
     } catch {
@@ -238,6 +244,13 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
       setCarregando(false);
     }
   }
+
+  // Quando a IA responde (ou o cliente volta do login), leva a tela até o cartão
+  // do pedido, para o próximo passo aparecer sem precisar procurar.
+  useEffect(() => {
+    if (!demanda) return;
+    cartao.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [demanda]);
 
   useEffect(() => {
     function aoSugerir(e: Event) {
@@ -358,23 +371,44 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
             </button>
           )}
 
+          {emConversa && (
+            <button
+              type="submit"
+              disabled={!texto.trim() || carregando}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-border bg-surface px-4 font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+              aria-label="Acrescentar ao pedido"
+            >
+              {carregando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : "Acrescentar"}
+            </button>
+          )}
+        </div>
+
+        {!emConversa && (
           <button
             type="submit"
             disabled={!texto.trim() || carregando}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-cta px-4 font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
-            aria-label="Enviar pedido"
+            className="mt-3 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-md transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {carregando ? (
-              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+              <>
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+                Entendendo seu pedido…
+              </>
             ) : (
               <>
-                Enviar
-                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                Continuar
+                <ArrowRight className="h-6 w-6" aria-hidden="true" />
               </>
             )}
           </button>
-        </div>
+        )}
       </form>
+
+      {!emConversa && (
+        <p className={`-mt-3 text-center text-sm ${naCapa ? "text-white/85" : "text-muted"}`}>
+          Escreva ou toque num exemplo e depois em <strong>Continuar</strong>. Você confere tudo antes de enviar.
+        </p>
+      )}
 
       {ouvindo && (
         <p className={`text-center text-sm ${naCapa ? "text-white/85" : "text-muted"}`} role="status">
@@ -412,18 +446,55 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
       )}
 
       {demanda && (
+        <div ref={cartao} className="scroll-mt-24">
         <CartaoDemanda
           // Novo conjunto de perguntas = campos de resposta limpos.
           key={historico.length}
           demanda={demanda}
           historico={historico}
           carregando={carregando}
+          voltouDoLogin={voltouDoLogin}
           aoResponder={(respostas) => void enviar(undefined, respostas)}
         />
+        </div>
       )}
     </div>
   );
 }
+
+const ETAPAS = ["Pedido", "Detalhes", "Enviar"] as const;
+
+/** Mostra em que passo o cliente está: 1 pedido, 2 detalhes (perguntas), 3 enviar. */
+function Passos({ atual }: { atual: 2 | 3 }) {
+  return (
+    <ol className="flex items-center gap-2 text-sm font-semibold" aria-label={`Passo ${atual} de ${ETAPAS.length}`}>
+      {ETAPAS.map((nome, i) => {
+        const numero = i + 1;
+        const feito = numero < atual;
+        const agora = numero === atual;
+        return (
+          <li key={nome} className="flex min-w-0 flex-1 items-center gap-1.5" aria-current={agora ? "step" : undefined}>
+            <span
+              className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
+                feito
+                  ? "bg-accent text-white"
+                  : agora
+                    ? "bg-cta text-cta-foreground ring-4 ring-cta/30"
+                    : "bg-surface-muted text-muted"
+              }`}
+            >
+              {feito ? <Check className="h-4 w-4" aria-hidden="true" /> : numero}
+            </span>
+            <span className={`truncate ${agora ? "text-foreground" : "text-muted"}`}>{nome}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const CLASSE_BOTAO_FINAL =
+  "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-lg transition-colors hover:bg-cta-hover disabled:cursor-wait disabled:opacity-70";
 
 function BotaoPublicar({
   demanda,
@@ -459,7 +530,7 @@ function BotaoPublicar({
         try {
           sessionStorage.setItem(CHAVE_PENDENTE, JSON.stringify({ demanda, historico } satisfies Pendente));
         } catch {}
-        router.push("/entrar?destino=/");
+        router.push("/entrar?destino=/&pedido=1");
         return;
       }
       if (r.motivo === "whatsapp") {
@@ -471,17 +542,36 @@ function BotaoPublicar({
     });
   }
 
+  const conteudoBotao = publicando ? (
+    <>
+      <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+      Enviando seu pedido…
+    </>
+  ) : (
+    <>
+      Enviar meu pedido
+      <Send className="h-5 w-5" aria-hidden="true" />
+    </>
+  );
+
+  const mensagemErro = erro && (
+    <p role="alert" className="mt-2 text-sm font-medium text-danger">
+      {erro}
+    </p>
+  );
+
   if (whatsapp !== null) {
     return (
       <form
-        className="mt-5 rounded-2xl border border-primary/40 bg-surface-muted p-4"
+        className="mt-5 rounded-2xl border-2 border-cta bg-surface-muted p-4"
         onSubmit={(e) => {
           e.preventDefault();
           publicar();
         }}
       >
-        <label className="block">
-          <span className="font-semibold">Seu WhatsApp</span>
+        <p className="text-sm font-bold uppercase tracking-wide text-accent">Falta só isso</p>
+        <label className="mt-1 block">
+          <span className="text-lg font-bold">Seu WhatsApp</span>
           <span className="mt-0.5 block text-sm text-muted">
             É por ele que a gente fala com você sobre o pedido. Só pedimos uma vez.
           </span>
@@ -489,49 +579,46 @@ function BotaoPublicar({
             inputMode="tel"
             autoComplete="tel"
             required
+            autoFocus
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
             placeholder="(64) 99999-0000"
-            className="mt-2 w-full rounded-xl border border-border bg-surface px-3 py-2 text-base focus:border-primary focus:outline-none"
+            className="mt-2 w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-lg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </label>
-        <button
-          type="submit"
-          disabled={publicando}
-          className="mt-3 inline-flex items-center gap-2 rounded-full bg-cta px-5 py-2.5 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
-        >
-          {publicando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-          Publicar pedido
+        <button type="submit" disabled={publicando} className={`mt-4 ${CLASSE_BOTAO_FINAL}`}>
+          {conteudoBotao}
         </button>
-        {erro && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            {erro}
-          </p>
-        )}
+        {mensagemErro}
       </form>
     );
   }
 
+  if (!principal) {
+    return (
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={publicar}
+          disabled={publicando}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-surface px-4 font-semibold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
+        >
+          {publicando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+          {publicando ? "Enviando seu pedido…" : "Pular e enviar meu pedido"}
+        </button>
+        {mensagemErro}
+      </div>
+    );
+  }
+
+  // Botão final: fica preso no pé da tela enquanto o cartão está à vista, para não se perder no celular.
   return (
-    <div className="mt-5">
-      <button
-        type="button"
-        onClick={publicar}
-        disabled={publicando}
-        className={
-          principal
-            ? "inline-flex items-center gap-2 rounded-full bg-cta px-5 py-2.5 font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-60"
-            : "inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-surface-muted disabled:opacity-60"
-        }
-      >
-        {publicando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-        {principal ? "Confirmar e publicar pedido" : "Publicar mesmo assim"}
+    <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-6 rounded-b-3xl border-t border-border bg-surface/95 px-5 pb-5 pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6">
+      <button type="button" onClick={publicar} disabled={publicando} className={CLASSE_BOTAO_FINAL}>
+        {conteudoBotao}
       </button>
-      {erro && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {erro}
-        </p>
-      )}
+      {mensagemErro}
+      <p className="mt-2 text-center text-xs text-muted">Grátis. Profissionais da sua região recebem e mandam propostas.</p>
     </div>
   );
 }
@@ -560,7 +647,7 @@ function PerguntasComResposta({
 
   return (
     <form onSubmit={enviarRespostas} className="mt-5 rounded-2xl bg-surface-muted p-4">
-      <h3 className="font-semibold">Para encontrar a melhor solução, me conta:</h3>
+      <h3 className="text-lg font-bold">Para encontrar a melhor solução, me conta:</h3>
       <p className="mt-0.5 text-sm text-muted">Responda o que souber. Pode deixar em branco o que não souber.</p>
 
       <ol className="mt-4 space-y-5">
@@ -628,17 +715,23 @@ function PerguntasComResposta({
       <button
         type="submit"
         disabled={!algumaResposta || carregando}
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 py-3 font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-md transition-colors hover:bg-cta-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {carregando ? (
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          <>
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+            Atualizando seu pedido…
+          </>
         ) : (
           <>
-            Enviar respostas
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            Responder e continuar
+            <ArrowRight className="h-6 w-6" aria-hidden="true" />
           </>
         )}
       </button>
+      {!algumaResposta && (
+        <p className="mt-2 text-center text-xs text-muted">Responda pelo menos uma pergunta para continuar.</p>
+      )}
     </form>
   );
 }
@@ -647,22 +740,33 @@ function CartaoDemanda({
   demanda,
   historico,
   carregando,
+  voltouDoLogin,
   aoResponder,
 }: {
   demanda: Demanda;
   historico: MensagemEntrada[];
   carregando: boolean;
+  voltouDoLogin: boolean;
   aoResponder: (texto: string) => void;
 }) {
   const campos = camposDaDemanda(demanda);
+  const temPerguntas = demanda.perguntas.length > 0;
   return (
     <section
       aria-labelledby="titulo-demanda"
       className="rounded-3xl border border-border bg-surface p-5 text-foreground shadow-lg sm:p-6"
     >
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+      <Passos atual={temPerguntas ? 2 : 3} />
+
+      {voltouDoLogin && (
+        <p role="status" className="mt-4 rounded-2xl bg-accent-soft px-4 py-3 font-semibold text-accent">
+          Pronto, você entrou na sua conta! Agora toque em “Enviar meu pedido” para terminar.
+        </p>
+      )}
+
+      <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        Interpretado pela IA · confira antes de publicar
+        Interpretado pela IA · confira antes de enviar
       </p>
       <h2 id="titulo-demanda" className="mt-3 text-lg font-bold">
         {demanda.resumo}
@@ -695,13 +799,13 @@ function CartaoDemanda({
         </div>
       )}
 
-      {demanda.perguntas.length > 0 ? (
+      {temPerguntas ? (
         <PerguntasComResposta perguntas={demanda.perguntas} carregando={carregando} aoResponder={aoResponder} />
       ) : (
-        <p className="mt-5 text-sm text-muted">Confira as informações. Se estiver tudo certo, publique o pedido.</p>
+        <p className="mt-5 font-semibold">Está tudo certo? Então é só enviar.</p>
       )}
 
-      <BotaoPublicar demanda={demanda} historico={historico} principal={demanda.perguntas.length === 0} />
+      <BotaoPublicar demanda={demanda} historico={historico} principal={!temPerguntas} />
     </section>
   );
 }
