@@ -494,17 +494,17 @@ function Passos({ atual }: { atual: 2 | 3 }) {
 }
 
 const CLASSE_BOTAO_FINAL =
-  "inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-lg transition-colors hover:bg-cta-hover disabled:cursor-wait disabled:opacity-70";
+  "inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-4 py-3 text-lg font-extrabold sm:text-xl text-cta-foreground shadow-lg transition-colors hover:bg-cta-hover disabled:cursor-wait disabled:opacity-70";
 
 function BotaoPublicar({
   demanda,
   historico,
-  principal,
+  rotulo = "Enviar meu pedido",
   dica = "Grátis. Profissionais da sua região recebem e mandam propostas.",
 }: {
   demanda: Demanda;
   historico: MensagemEntrada[];
-  principal: boolean;
+  rotulo?: string;
   dica?: string;
 }) {
   const router = useRouter();
@@ -551,8 +551,8 @@ function BotaoPublicar({
     </>
   ) : (
     <>
-      Enviar meu pedido
-      <Send className="h-5 w-5" aria-hidden="true" />
+      {rotulo}
+      <Send className="h-6 w-6 shrink-0" aria-hidden="true" />
     </>
   );
 
@@ -593,23 +593,6 @@ function BotaoPublicar({
         </button>
         {mensagemErro}
       </form>
-    );
-  }
-
-  if (!principal) {
-    return (
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={publicar}
-          disabled={publicando}
-          className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-cta bg-surface px-4 text-lg font-bold text-foreground transition-colors hover:bg-surface-muted disabled:opacity-60"
-        >
-          {publicando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
-          {publicando ? "Enviando seu pedido…" : "Enviar sem responder"}
-        </button>
-        {mensagemErro}
-      </div>
     );
   }
 
@@ -719,26 +702,24 @@ function PerguntasComResposta({
         </datalist>
       )}
 
-      {/* Sem nenhuma resposta, o botão verde do cartão é o "Enviar meu pedido". */}
-      {algumaResposta && (
-        <button
-          type="submit"
-          disabled={carregando}
-          className="mt-5 inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-cta px-5 text-lg font-extrabold text-cta-foreground shadow-md transition-colors hover:bg-cta-hover disabled:cursor-wait disabled:opacity-70"
-        >
-          {carregando ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-              Atualizando seu pedido…
-            </>
-          ) : (
-            <>
-              Responder e continuar
-              <ArrowRight className="h-6 w-6" aria-hidden="true" />
-            </>
-          )}
-        </button>
-      )}
+      {/* Secundário de propósito: o destaque é do "Pular e enviar meu pedido", logo abaixo. */}
+      <button
+        type="submit"
+        disabled={!algumaResposta || carregando}
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-primary bg-surface px-5 font-bold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {carregando ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            Atualizando seu pedido…
+          </>
+        ) : (
+          <>
+            Responder e continuar
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </>
+        )}
+      </button>
     </form>
   );
 }
@@ -759,7 +740,6 @@ function CartaoDemanda({
   const campos = camposDaDemanda(demanda);
   const temPerguntas = demanda.perguntas.length > 0;
   const [respostas, setRespostas] = useState<string[]>(() => demanda.perguntas.map(() => ""));
-  const algumaResposta = respostas.some((r) => r.trim());
   return (
     <section
       aria-labelledby="titulo-demanda"
@@ -823,7 +803,7 @@ function CartaoDemanda({
       <BotaoPublicar
         demanda={demanda}
         historico={historico}
-        principal={!algumaResposta}
+        rotulo={temPerguntas ? "Pular e enviar meu pedido" : "Enviar meu pedido"}
         dica={
           temPerguntas
             ? "Pode enviar já. Responder as perguntas é opcional."
