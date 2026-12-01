@@ -70,3 +70,35 @@ export async function resumoConvites(supabase: Cliente, pedido: string): Promise
   const linha = (data as ResumoConvites[] | null)?.[0];
   return linha ?? null;
 }
+
+export type CadastradoDoPedido = {
+  oportunidade_id: string;
+  situacao: "nova" | "vista" | "respondida" | "dispensada" | "encerrada";
+  nome: string;
+  telefone: string;
+  atende_emergencia: boolean;
+};
+
+/** Fornecedores cadastrados e aprovados que já receberam o pedido. A RLS só deixa a equipe ler os de todos. */
+export async function cadastradosDoPedido(supabase: Cliente, pedido: string): Promise<CadastradoDoPedido[]> {
+  const { data, error } = await supabase
+    .from("opportunities")
+    .select("id, status, created_at, suppliers(nome_publico, telefone, atende_emergencia)")
+    .eq("request_id", pedido)
+    .order("created_at");
+  if (error) throw new Error(error.message);
+  type Linha = {
+    id: string;
+    status: CadastradoDoPedido["situacao"];
+    suppliers: { nome_publico: string; telefone: string; atende_emergencia: boolean } | null;
+  };
+  return ((data ?? []) as unknown as Linha[])
+    .filter((o) => o.suppliers)
+    .map((o) => ({
+      oportunidade_id: o.id,
+      situacao: o.status,
+      nome: o.suppliers!.nome_publico,
+      telefone: o.suppliers!.telefone,
+      atende_emergencia: o.suppliers!.atende_emergencia,
+    }));
+}

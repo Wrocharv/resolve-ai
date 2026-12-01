@@ -4,9 +4,16 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
-import { painelConvites, prestadoresDosPedidos, type PedidoParaConvidar, type PrestadorDaLista } from "@/lib/convites/dados";
-import { linkConviteWhatsApp, mensagemConvite, pareceCelular } from "@/lib/convites/ranking";
-import { dataCurta } from "@/lib/propostas/formato";
+import {
+  cadastradosDoPedido,
+  type CadastradoDoPedido,
+  painelConvites,
+  type PedidoParaConvidar,
+  type PrestadorDaLista,
+  prestadoresDosPedidos,
+} from "@/lib/convites/dados";
+import { linkConviteWhatsApp, mensagemCadastrado, mensagemConvite, pareceCelular } from "@/lib/convites/ranking";
+import { dataCurta, telefoneFormatado } from "@/lib/propostas/formato";
 import { acessoEquipe } from "../acesso";
 import { AcoesPrestador, BuscaPrestadores } from "./acoes-convite";
 
@@ -18,6 +25,59 @@ const ROTULO = {
   sem_whatsapp: "Sem WhatsApp",
   pediu_sair: "Pediu para sair",
 } as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const SITUACAO_CADASTRADO: Record<CadastradoDoPedido["situacao"], string> = {
+  nova: "Ainda não viu",
+  vista: "Viu o pedido",
+  respondida: "Mandou proposta",
+  dispensada: "Dispensou",
+  encerrada: "Encerrado",
+};
+
+function Cadastrados({ lista, pedido, origem }: { lista: CadastradoDoPedido[]; pedido: PedidoParaConvidar; origem: string }) {
+  return (
+    <div>
+      <p className="font-semibold">Fornecedores cadastrados ({lista.length})</p>
+      {!lista.length ? (
+        <p className="mt-1 text-sm text-muted">
+          Nenhum fornecedor cadastrado e aprovado atende este pedido ainda. Convide os do Google Maps abaixo.
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {lista.map((c) => (
+            <li key={c.oportunidade_id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/40 p-3">
+              <div className="min-w-0">
+                <p className="font-semibold">{c.nome}</p>
+                <p className="text-sm text-muted">
+                  {telefoneFormatado(c.telefone)} · {SITUACAO_CADASTRADO[c.situacao]}
+                  {c.atende_emergencia && " · atende urgências"}
+                </p>
+              </div>
+              {c.situacao !== "respondida" && (
+                <a
+                  href={`https://wa.me/55${c.telefone}?text=${encodeURIComponent(
+                    mensagemCadastrado({
+                      nome: c.nome,
+                      resumo: pedido.resumo,
+                      link: `${origem}/fornecedor/oportunidades/${c.oportunidade_id}`,
+                    }),
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1ebe5b]"
+                >
+                  Avisar no WhatsApp
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 async function origem() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
@@ -73,18 +133,26 @@ function Prestador({ p, pedido, link }: { p: PrestadorDaLista; pedido: PedidoPar
   );
 }
 
-async function Lista() {
-  const acesso = await acessoEquipe("/equipe/convites");
+async function Lista({ searchParams }: { searchParams: Promise<{ pedido?: string | string[] }> }) {
+  const { pedido: parametro } = await searchParams;
+  const so = typeof parametro === "string" && UUID.test(parametro) ? parametro : null;
+  const acesso = await acessoEquipe(so ? `/equipe/convites?pedido=${so}` : "/equipe/convites");
   if ("aviso" in acesso) return acesso.aviso;
 
   let pedidos: PedidoParaConvidar[];
   let grupos: Awaited<ReturnType<typeof prestadoresDosPedidos>>;
+  let cadastrados: CadastradoDoPedido[] = [];
   try {
     pedidos = await painelConvites(acesso.supabase);
-    grupos = await prestadoresDosPedidos(
-      acesso.supabase,
-      pedidos.map((p) => p.request_id),
-    );
+    // Vindo de um pedido, mostra só ele, com os cadastrados primeiro.
+    if (so) pedidos = pedidos.filter((p) => p.request_id === so);
+    [grupos, cadastrados] = await Promise.all([
+      prestadoresDosPedidos(
+        acesso.supabase,
+        pedidos.map((p) => p.request_id),
+      ),
+      so && pedidos.length ? cadastradosDoPedido(acesso.supabase, so) : Promise.resolve([]),
+    ]);
   } catch (erro) {
     console.error("[equipe] falha ao listar convites", erro);
     return (
@@ -93,7 +161,58 @@ async function Lista() {
       </p>
     );
   }
-  const link = `${await origem()}/fornecedor/cadastro`;
+  const site = await origem();
+  const link = `${site}/fornecedor/cadastro`;
+
+  if (so) {
+    const pedido = pedidos[0];
+    const lista = pedido ? (grupos.get(pedido.request_id) ?? []) : [];
+    return (
+      <div className="space-y-4">
+        <Link href="/equipe/convites" className="text-sm text-primary hover:underline">
+          Ver todos os pedidos abertos
+        </Link>
+        {!pedido ? (
+          <p className="rounded-3xl border border-dashed border-border p-8 text-center text-muted">
+            Este pedido não está mais aberto (já foi fechado ou tem mais de 30 dias).
+          </p>
+        ) : (
+          <div className="space-y-5 rounded-3xl border border-border bg-surface p-5 shadow-sm">
+            <div>
+              <p className="text-lg font-bold">{pedido.resumo}</p>
+              <p className="text-sm text-muted">
+                {[pedido.categoria, pedido.cidade, `publicado em ${dataCurta.format(new Date(pedido.publicada_em))}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <Link href={`/solicitacoes/${pedido.request_id}`} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
+                ← Voltar ao pedido
+              </Link>
+            </div>
+            <Cadastrados lista={cadastrados} pedido={pedido} origem={site} />
+            <div className="space-y-3 border-t border-border pt-4">
+              <p className="font-semibold">Encontrados no Google Maps ({lista.length})</p>
+              <p className="text-sm text-muted">
+                Ainda não são cadastrados. O convite vai pronto, com o link de cadastro.
+              </p>
+              <BuscaPrestadores
+                pedidoId={pedido.request_id}
+                termoInicial={pedido.termo_buscado ?? pedido.termo_sugerido ?? pedido.categoria ?? ""}
+                jaBuscou={Boolean(pedido.buscado_em)}
+              />
+              {!!lista.length && (
+                <ul className="space-y-3">
+                  {lista.map((p) => (
+                    <Prestador key={p.id} p={p} pedido={pedido} link={link} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -127,6 +246,9 @@ async function Lista() {
                 </p>
                 <Link href={`/solicitacoes/${pedido.request_id}`} className="mt-2 inline-block text-sm font-semibold text-primary hover:underline">
                   Abrir o pedido para falar com o cliente →
+                </Link>{" "}
+                <Link href={`/equipe/convites?pedido=${pedido.request_id}`} className="ml-3 inline-block text-sm font-semibold text-primary hover:underline">
+                  Ver só este pedido
                 </Link>
               </div>
               <BuscaPrestadores
@@ -149,7 +271,7 @@ async function Lista() {
   );
 }
 
-export default function ConvitesEquipePage() {
+export default function ConvitesEquipePage(props: PageProps<"/equipe/convites">) {
   return (
     <>
       <Cabecalho />
@@ -160,7 +282,7 @@ export default function ConvitesEquipePage() {
         <h1 className="mt-2 text-2xl font-extrabold tracking-tight">Convidar prestadores</h1>
         <div className="mt-6">
           <Suspense fallback={<p className="text-muted">Carregando…</p>}>
-            <Lista />
+            <Lista searchParams={props.searchParams} />
           </Suspense>
         </div>
       </main>
