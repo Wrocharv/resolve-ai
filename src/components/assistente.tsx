@@ -682,7 +682,7 @@ function PerguntasComResposta({
                 maxLength={500}
                 placeholder={
                   p.sobre_local
-                    ? `Digite o bairro (${CIDADE_PADRAO})`
+                    ? `Bairro em ${CIDADE_PADRAO} ou outra cidade`
                     : p.opcoes.length > 0
                       ? "Ou escreva sua resposta"
                       : "Sua resposta"

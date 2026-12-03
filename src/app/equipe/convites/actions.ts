@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { painelConvites } from "@/lib/convites/dados";
 import { BuscaFalhouError, BuscaNaoConfiguradaError, buscarNoGoogle } from "@/lib/convites/google";
+import { cidadeDaBusca } from "@/lib/solicitacoes/local";
+import { criarClienteServico } from "@/lib/supabase/servico";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type ResultadoConvite = { ok: true; mensagem?: string } | { ok: false; mensagem: string };
@@ -14,6 +16,16 @@ async function clienteLogado() {
   const { data: sessao } = await supabase.auth.getClaims();
   if (!sessao?.claims?.sub) return { erro: "Sua sessão expirou. Entre de novo para continuar." } as const;
   return { supabase } as const;
+}
+
+/** Local que o cliente escreveu no pedido. Só é chamado depois do painel confirmar que é da equipe. */
+async function localInformado(
+  supabase: NonNullable<Awaited<ReturnType<typeof criarClienteServidor>>>,
+  pedidoId: string,
+): Promise<string | null> {
+  const cliente = criarClienteServico() ?? supabase;
+  const { data } = await cliente.from("requests").select("detalhes").eq("id", pedidoId).maybeSingle();
+  return (data?.detalhes as { localizacao_informada?: string | null } | null)?.localizacao_informada ?? null;
 }
 
 const buscaSchema = z.object({
@@ -38,12 +50,8 @@ export async function buscarPrestadores(entrada: { pedidoId: string; termo: stri
 
   let encontrados;
   try {
-    encontrados = await buscarNoGoogle({
-      termo: dados.data.termo,
-      cidade: pedido.cidade ? `${pedido.cidade}, GO` : "Rio Verde, GO",
-      lat: pedido.cidade_lat,
-      lng: pedido.cidade_lng,
-    });
+    const local = pedido.cidade ? null : await localInformado(c.supabase, dados.data.pedidoId);
+    encontrados = await buscarNoGoogle({ termo: dados.data.termo, ...cidadeDaBusca(pedido, local) });
   } catch (erro) {
     if (erro instanceof BuscaNaoConfiguradaError) {
       return { ok: false, mensagem: "A busca no Google Maps ainda não foi ligada. Falta salvar a chave do Google." };

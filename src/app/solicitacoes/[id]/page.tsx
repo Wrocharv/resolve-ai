@@ -10,6 +10,7 @@ import { papelNaEquipe } from "@/lib/equipe/dados";
 import { propostasDaSolicitacao } from "@/lib/propostas/dados";
 import { dataCurta, linkWhatsApp, reais, telefoneFormatado } from "@/lib/propostas/formato";
 import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
+import { cidadeDoLocal, cidadeForaDaArea, type CidadeInformada } from "@/lib/solicitacoes/local";
 import { ROTULO_STATUS } from "@/lib/solicitacoes/rotulos";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { BotaoAceitar } from "./aceitar";
@@ -41,7 +42,7 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   if (!s) notFound();
 
   const aberto = s.status === "publicada" || s.status === "em_negociacao";
-  const [daEquipe, etapa, perfil] = await Promise.all([
+  const [daEquipe, etapa, perfil, atendidas] = await Promise.all([
     papelNaEquipe(supabase, usuarioId).catch(() => null),
     etapaParaCliente(supabase, s.id).catch((erro) => {
       console.error("[solicitacao] falha ao carregar a etapa", erro);
@@ -50,6 +51,11 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
     s.criado_por === usuarioId
       ? supabase.from("profiles").select("nome, telefone").eq("id", usuarioId).maybeSingle().then((r) => r.data)
       : null,
+    supabase
+      .from("cities")
+      .select("nome")
+      .eq("ativa", true)
+      .then((r) => (r.data ?? []).map((c: { nome: string }) => c.nome)),
   ]);
   const ficha = daEquipe
     ? await fichaAtendimento(supabase, s.id).catch((erro) => {
@@ -65,6 +71,9 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   };
   const relacao = s.cities as unknown as { nome: string } | { nome: string }[] | null;
   const cidade = Array.isArray(relacao) ? relacao[0]?.nome : relacao?.nome;
+  // Cidade que o cliente pediu e que ainda não tem fornecedores: nunca mostrar como se fosse Rio Verde.
+  const foraDaArea = cidadeForaDaArea(cidade, detalhes.localizacao_informada, atendidas);
+  const cidadePedido = cidade ?? cidadeDoLocal(detalhes.localizacao_informada)?.nome ?? null;
   const linhas = [
     ["Categoria", s.categoria_sugerida],
     ["Quantidade", s.quantidade ? `${s.quantidade} ${s.quantidade_unidade ?? ""}`.trim() : null],
@@ -123,7 +132,14 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
         />
       )}
 
-      <Propostas supabase={supabase} solicitacaoId={s.id} status={s.status} />
+      <Propostas
+        supabase={supabase}
+        solicitacaoId={s.id}
+        status={s.status}
+        cidade={cidadePedido}
+        foraDaArea={foraDaArea}
+        atendidas={atendidas}
+      />
     </article>
   );
 }
@@ -170,7 +186,15 @@ function ReferenciaPreco({ referencia }: { referencia: { minimo: number; maximo:
   );
 }
 
-async function Convites({ supabase, solicitacaoId }: { supabase: Cliente; solicitacaoId: string }) {
+async function Convites({
+  supabase,
+  solicitacaoId,
+  cidade,
+}: {
+  supabase: Cliente;
+  solicitacaoId: string;
+  cidade: string | null;
+}) {
   let resumo: Awaited<ReturnType<typeof resumoConvites>>;
   try {
     resumo = await resumoConvites(supabase, solicitacaoId);
@@ -188,8 +212,8 @@ async function Convites({ supabase, solicitacaoId }: { supabase: Cliente; solici
   return (
     <div className="mt-2 rounded-xl bg-surface-muted p-3 text-sm">
       <p>
-      Encontramos {resumo.encontrados} {resumo.encontrados === 1 ? "prestador" : "prestadores"} em sua região que podem
-      resolver.{" "}
+      Encontramos {resumo.encontrados} {resumo.encontrados === 1 ? "prestador" : "prestadores"}{" "}
+      {cidade ? `em ${cidade}` : "em sua região"} que podem resolver.{" "}
       {resumo.convidados > 0
         ? `Já ${resumo.convidados === 1 ? "chamamos 1" : `chamamos ${resumo.convidados}`} e estamos aguardando as propostas.`
         : "Estamos chamando agora."}
@@ -212,10 +236,16 @@ async function Propostas({
   supabase,
   solicitacaoId,
   status,
+  cidade,
+  foraDaArea,
+  atendidas,
 }: {
   supabase: Cliente;
   solicitacaoId: string;
   status: string;
+  cidade: string | null;
+  foraDaArea: CidadeInformada | null;
+  atendidas: string[];
 }) {
   let dados: Awaited<ReturnType<typeof propostasDaSolicitacao>>;
   try {
@@ -236,8 +266,17 @@ async function Propostas({
   return (
     <section className="mt-6 border-t border-border pt-5">
       <h2 className="text-lg font-bold">Propostas</h2>
-      {aberto && <Convites supabase={supabase} solicitacaoId={solicitacaoId} />}
-      {!propostas.length && (
+      {foraDaArea && !propostas.length && (
+        <p role="status" className="mt-2 rounded-xl border border-border p-3 text-sm">
+          <strong>Ainda não temos fornecedores em {foraDaArea.nome}.</strong>{" "}
+          {atendidas.length
+            ? `Por enquanto o Resolve Aqui tem fornecedores cadastrados só em ${atendidas.join(", ")} (outra cidade). `
+            : ""}
+          Seu pedido fica registrado e a nossa equipe vai procurar quem atenda em {foraDaArea.nome}.
+        </p>
+      )}
+      {aberto && <Convites supabase={supabase} solicitacaoId={solicitacaoId} cidade={cidade} />}
+      {!propostas.length && !(foraDaArea && avisados === 0) && (
         <p className="mt-2 text-sm text-muted">
           {avisados === 0
             ? "Ainda não há fornecedor aprovado para esta categoria na sua cidade. Seu pedido fica registrado e vai para os novos fornecedores aprovados nos próximos 30 dias."

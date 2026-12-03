@@ -1,4 +1,5 @@
 import type { Demanda } from "@/lib/ai/schema";
+import { cidadeDoLocal } from "./local";
 
 export type CategoriaRef = { id: number; nome: string; slug: string };
 export type CidadeRef = { id: number; nome: string };
@@ -40,9 +41,15 @@ export function encontrarCategoria(demanda: Pick<Demanda, "categoria" | "subcate
   return melhor?.id ?? null;
 }
 
-/** Encontra a cidade ativa citada no local informado (ex.: "Centro, Rio Verde - GO"). */
+/**
+ * Encontra a cidade ativa citada no local informado (ex.: "Centro, Rio Verde - GO").
+ * Quando o local diz claramente a cidade ("Bairro, Cidade - UF"), vale só essa cidade:
+ * "Rua Rio Verde, Quirinópolis - GO" não vira Rio Verde.
+ */
 export function encontrarCidade(localizacao: string | null, cidades: CidadeRef[]) {
   if (!localizacao) return null;
+  const informada = cidadeDoLocal(localizacao);
+  if (informada) return cidades.find((c) => normalizar(c.nome) === normalizar(informada.nome))?.id ?? null;
   const alvo = ` ${normalizar(localizacao)} `;
   return cidades.find((c) => alvo.includes(` ${normalizar(c.nome)} `))?.id ?? null;
 }

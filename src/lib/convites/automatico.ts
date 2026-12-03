@@ -1,6 +1,7 @@
 import "server-only";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import type { PedidoParaConvidar } from "./dados";
+import { cidadeDaBusca } from "@/lib/solicitacoes/local";
 import { BuscaNaoConfiguradaError, buscarNoGoogle } from "./google";
 
 /**
@@ -19,12 +20,18 @@ export async function buscarPrestadoresAoPublicar(pedidoId: string, deps = { cri
     const termo = pedido?.termo_sugerido ?? pedido?.categoria;
     if (!pedido || !termo) return { feito: false, motivo: "sem_termo" } as const;
 
-    const encontrados = await deps.buscarNoGoogle({
-      termo,
-      cidade: pedido.cidade ? `${pedido.cidade}, GO` : "Rio Verde, GO",
-      lat: pedido.cidade_lat,
-      lng: pedido.cidade_lng,
-    });
+    // Pedido de cidade sem cadastro (ex.: Quirinópolis) busca na cidade que o cliente escreveu, nunca em Rio Verde.
+    let local: string | null = null;
+    if (!pedido.cidade) {
+      const { data: linha, error: erroLocal } = await supabase
+        .from("requests")
+        .select("detalhes")
+        .eq("id", pedidoId)
+        .maybeSingle();
+      if (erroLocal) throw new Error(erroLocal.message);
+      local = (linha?.detalhes as { localizacao_informada?: string | null } | null)?.localizacao_informada ?? null;
+    }
+    const encontrados = await deps.buscarNoGoogle({ termo, ...cidadeDaBusca(pedido, local) });
     const gravado = await supabase.rpc("registrar_busca_prestadores", {
       p_request: pedidoId,
       p_termo: termo,
