@@ -33,7 +33,7 @@ export const cadastroFornecedorSchema = z
     descricao: opcional(1000),
     atendeEmergencia: z.boolean(),
     categorias: z.array(z.coerce.number().int().positive()).min(1, "Escolha ao menos uma categoria.").max(15),
-    cidade: z.coerce.number().int().positive({ error: "Escolha a cidade." }),
+    cidade: z.coerce.number({ error: "Escolha a cidade na lista." }).int().positive({ error: "Escolha a cidade na lista." }),
     raioKm: z.coerce.number().refine((r) => (RAIOS_KM as readonly number[]).includes(r), "Escolha a distância."),
     declaracao: z.literal(true, { error: "Confirme que as informações são verdadeiras." }),
   })

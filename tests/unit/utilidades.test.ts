@@ -38,7 +38,7 @@ describe("criarLimitador", () => {
 });
 
 describe("montarRespostas", () => {
-  it("junta só as respostas preenchidas e completa o bairro com Rio Verde", async () => {
+  it("junta só as respostas preenchidas, sem completar com cidade nenhuma", async () => {
     const { montarRespostas } = await import("@/lib/demanda-format");
     const perguntas = [
       { texto: "Bairro?", opcoes: [], sobre_local: true },
@@ -46,7 +46,7 @@ describe("montarRespostas", () => {
       { texto: "Prazo?", opcoes: ["Hoje"], sobre_local: false },
     ];
     expect(montarRespostas(perguntas, ["Vila Maria", "", "Hoje"])).toBe(
-      "Bairro? Resposta: Vila Maria, Rio Verde - GO\nPrazo? Resposta: Hoje",
+      "Bairro? Resposta: Vila Maria\nPrazo? Resposta: Hoje",
     );
     expect(montarRespostas(perguntas, ["Centro, Jataí", "", ""])).toBe("Bairro? Resposta: Centro, Jataí");
   });

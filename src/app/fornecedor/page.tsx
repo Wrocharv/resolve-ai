@@ -60,7 +60,7 @@ async function Conteudo() {
     return (
       <div className="rounded-3xl border border-dashed border-border p-8 text-center">
         <p className="font-semibold">Você ainda não tem cadastro de fornecedor.</p>
-        <p className="mt-1 text-sm text-muted">Cadastre seus serviços para receber pedidos de clientes em Rio Verde.</p>
+        <p className="mt-1 text-sm text-muted">Cadastre seus serviços para receber pedidos de clientes da sua cidade, em qualquer lugar do Brasil.</p>
         <Link
           href="/fornecedor/cadastro"
           className="mt-4 inline-block rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-foreground hover:bg-cta-hover"

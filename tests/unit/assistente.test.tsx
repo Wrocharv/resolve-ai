@@ -26,6 +26,17 @@ async function pedirDemanda(perguntas: string[] = []) {
   await screen.findByText(/Interpretado pela IA/);
 }
 
+const CIDADES_IBGE = [
+  [5208707, "Goiânia", "GO"],
+  [5218805, "Rio Verde", "GO"],
+  [3509502, "Campinas", "SP"],
+];
+
+/** Só as chamadas à IA (a tela também pede a ficha anti-robô e a lista de cidades). */
+function chamadasIA(f: { mock: { calls: unknown[][] } }) {
+  return f.mock.calls.filter((c) => c[0] === "/api/assistente") as unknown as [string, RequestInit][];
+}
+
 function respostaJson(status: number, corpo: unknown) {
   return Promise.resolve(new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } }));
 }
@@ -114,8 +125,8 @@ describe("<Assistente />", () => {
     expect(await screen.findByRole("heading", { name: "Conserto de geladeira que parou de gelar" })).toBeInTheDocument();
     expect(screen.getByText("Qual a marca e o modelo da geladeira?")).toBeInTheDocument();
     expect(screen.getByText(/Interpretado pela IA/)).toBeInTheDocument();
-    const corpo = JSON.parse((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(corpo).toEqual({ mensagens: [{ papel: "usuario", texto: "Minha geladeira parou" }], imagens: [] });
+    const corpo = JSON.parse(chamadasIA(fetchFalso)[0][1].body as string);
+    expect(corpo).toMatchObject({ mensagens: [{ papel: "usuario", texto: "Minha geladeira parou" }], imagens: [], site: "" });
   });
 
   it("mostra o erro real do servidor quando a IA não está configurada", async () => {
@@ -144,46 +155,61 @@ describe("<Assistente />", () => {
     await screen.findByText(/Interpretado pela IA/);
     fireEvent.change(campo, { target: { value: "Brastemp Frost Free" } });
     fireEvent.click(screen.getByRole("button", { name: "Acrescentar ao pedido" }));
-    await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
-    const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
+    await vi.waitFor(() => expect(chamadasIA(fetchFalso)).toHaveLength(2));
+    const corpo = JSON.parse(chamadasIA(fetchFalso)[1][1].body as string);
     expect(corpo.mensagens.map((m: { papel: string }) => m.papel)).toEqual(["usuario", "assistente", "usuario"]);
   });
 
   it("dá um campo de resposta para cada pergunta, com opções para tocar", async () => {
-    const fetchFalso = vi.fn(() =>
-      respostaJson(200, {
-        demanda: demandaExemplo({
-          perguntas: [
-            pergunta("Em qual bairro de Rio Verde?", { sobre_local: true }),
-            pergunta("Que tipo de cadeira?", { opcoes: ["Plástico", "Madeira"] }),
-            pergunta("Tem um modelo de referência?"),
-          ],
-        }),
-      }),
+    const fetchFalso = vi.fn((url: string) =>
+      url === "/api/cidades"
+        ? respostaJson(200, CIDADES_IBGE)
+        : respostaJson(200, {
+            demanda: demandaExemplo({
+              localizacao: null,
+              perguntas: [
+                pergunta("Em qual cidade e bairro é o pedido?", { sobre_local: true }),
+                pergunta("Que tipo de cadeira?", { opcoes: ["Plástico", "Madeira"] }),
+                pergunta("Tem um modelo de referência?"),
+              ],
+            }),
+          }),
     );
     vi.stubGlobal("fetch", fetchFalso);
     render(<Assistente />);
     fireEvent.change(screen.getByLabelText("Descreva o que você precisa"), { target: { value: "Preciso de cadeiras" } });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
-    const bairro = await screen.findByLabelText("Em qual bairro de Rio Verde?");
+    // Primeiro a cidade, depois o bairro (que só abre com uma cidade válida).
+    const cidade = await screen.findByLabelText("1. Cidade");
+    const bairro = screen.getByLabelText(/2\. Bairro/);
+    expect(bairro).toBeDisabled();
     expect(screen.getByLabelText("Que tipo de cadeira?")).toBeInTheDocument();
     expect(screen.getByLabelText("Tem um modelo de referência?")).toBeInTheDocument();
     // Sem resposta, só dá para pular e enviar; responder fica desligado.
     expect(screen.getByRole("button", { name: "Responder e continuar" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Pular e enviar meu pedido" })).toBeEnabled();
 
-    fireEvent.change(bairro, { target: { value: "Centro" } });
+    await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledWith("/api/cidades"));
+    // Cidade que não existe no IBGE: avisa e não deixa responder.
+    fireEvent.change(cidade, { target: { value: "Cidade Inventada" } });
+    fireEvent.blur(cidade);
+    expect(await screen.findByText(/Não achamos "Cidade Inventada"/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Madeira" }));
+    expect(screen.getByRole("button", { name: "Responder e continuar" })).toBeDisabled();
+
+    fireEvent.change(cidade, { target: { value: "goiania" } });
+    expect(bairro).toBeEnabled();
+    fireEvent.change(bairro, { target: { value: "Centro" } });
     expect(screen.getByLabelText("Que tipo de cadeira?")).toHaveValue("Madeira");
     fireEvent.click(screen.getByRole("button", { name: "Responder e continuar" }));
 
-    await vi.waitFor(() => expect(fetchFalso).toHaveBeenCalledTimes(2));
-    const corpo = JSON.parse((fetchFalso.mock.calls[1] as unknown as [string, RequestInit])[1].body as string);
+    await vi.waitFor(() => expect(fetchFalso.mock.calls.filter((c) => c[0] === "/api/assistente")).toHaveLength(2));
+    const chamadas = fetchFalso.mock.calls.filter((c) => c[0] === "/api/assistente") as unknown as [string, RequestInit][];
+    const corpo = JSON.parse(chamadas[1][1].body as string);
     expect(corpo.mensagens.at(-1)).toEqual({
       papel: "usuario",
-      texto:
-        "Em qual bairro de Rio Verde? Resposta: Centro, Rio Verde - GO\nQue tipo de cadeira? Resposta: Madeira",
+      texto: "Em qual cidade e bairro é o pedido? Resposta: Centro, Goiânia - GO\nQue tipo de cadeira? Resposta: Madeira",
     });
   });
 

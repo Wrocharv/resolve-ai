@@ -96,6 +96,11 @@ vi.mock("@/lib/supabase/server", () => ({
     configurado ? { auth: { getClaims: async () => ({ data: claims ? { claims } : null }) }, rpc } : null,
 }));
 
+vi.mock("@/lib/supabase/servico", () => ({
+  criarClienteServico: () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 1, ativa: true }, error: null }) }) }) }),
+  }),
+}));
 const { cadastrarFornecedor } = await import("@/app/fornecedor/actions");
 const inicial = { ok: false, mensagem: null };
 
@@ -131,6 +136,17 @@ describe("cadastrarFornecedor", () => {
     expect(r.erros?.documento).toContain("CPF inválido");
     expect(r.valores?.nomePublico).toBe(" João Eletricista ");
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("recusa código de cidade que não existe no IBGE, sem gravar", async () => {
+    const r = await cadastrarFornecedor(inicial, formulario({ ...valido, cidade: "1234567" }));
+    expect(r.erros?.cidade).toBe("Escolha a cidade na lista.");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("aceita fornecedor de qualquer cidade do Brasil (Goiânia)", async () => {
+    await expect(cadastrarFornecedor(inicial, formulario({ ...valido, cidade: "5208707" }))).rejects.toThrow("NEXT_REDIRECT");
+    expect(rpc).toHaveBeenCalledWith("cadastrar_fornecedor", expect.objectContaining({ p_cidade: 5208707 }));
   });
 
   it("explica documento já cadastrado", async () => {

@@ -45,18 +45,24 @@ export function mesmaCidade(a: string, b: string) {
 
 /**
  * Cidade em que a busca de prestadores deve acontecer.
- * Ordem: a cidade ligada ao pedido; senão a cidade que o cliente escreveu; senão a cidade padrão do piloto.
- * Coordenadas só existem para cidades cadastradas.
+ * Ordem: a cidade ligada ao pedido; senão a cidade que o cliente escreveu. Sem cidade: null (não busca).
+ * A UF vem da lista do IBGE (`ufDe`), nunca de um estado fixo.
  */
 export function cidadeDaBusca(
   pedido: { cidade: string | null; cidade_lat: number | null; cidade_lng: number | null },
   localizacaoInformada: string | null | undefined,
-  padrao = { nome: "Rio Verde", uf: "GO" },
+  ufDe: (nome: string, lat: number | null, lng: number | null) => string | null = () => null,
 ) {
-  if (pedido.cidade) return { cidade: `${pedido.cidade}, GO`, lat: pedido.cidade_lat, lng: pedido.cidade_lng };
+  if (pedido.cidade) {
+    const uf = ufDe(pedido.cidade, pedido.cidade_lat, pedido.cidade_lng);
+    return { cidade: uf ? `${pedido.cidade}, ${uf}` : pedido.cidade, lat: pedido.cidade_lat, lng: pedido.cidade_lng };
+  }
   const informada = cidadeDoLocal(localizacaoInformada);
-  if (informada) return { cidade: `${informada.nome}, ${informada.uf ?? "GO"}`, lat: null, lng: null };
-  return { cidade: `${padrao.nome}, ${padrao.uf}`, lat: null, lng: null };
+  if (informada) {
+    const uf = informada.uf ?? ufDe(informada.nome, null, null);
+    return { cidade: uf ? `${informada.nome}, ${uf}` : informada.nome, lat: null, lng: null };
+  }
+  return null;
 }
 
 /**

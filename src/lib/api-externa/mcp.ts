@@ -58,7 +58,7 @@ async function tratar(msg: Mensagem, nivel: Nivel, db: Banco): Promise<Resposta 
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "resolve-aqui", title: "Resolve Aqui", version: "1.0.0" },
         instructions:
-          `Ferramentas do Resolve Aqui (marketplace de Rio Verde, GO). Nível desta chave: ${NOME_NIVEL[nivel]}. ` +
+          `Ferramentas do Resolve Aqui (marketplace de serviços, Brasil). Nível desta chave: ${NOME_NIVEL[nivel]}. ` +
           "Valores em reais. Antes de mudar dados, confirme com a pessoa.",
       });
     }

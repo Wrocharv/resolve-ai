@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cadastroFornecedorSchema, lerFormularioFornecedor } from "@/lib/fornecedores/schema";
+import { garantirCidade } from "@/lib/ibge/servidor";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type EstadoCadastro = {
@@ -23,6 +24,7 @@ export type ValoresFormulario = {
   atendeEmergencia: boolean;
   categorias: string[];
   cidade: string;
+  cidadeTexto: string;
   raioKm: string;
 };
 
@@ -38,6 +40,7 @@ function valoresDigitados(f: FormData): ValoresFormulario {
     atendeEmergencia: f.get("atendeEmergencia") === "on",
     categorias: f.getAll("categorias").map(String).slice(0, 30),
     cidade: texto("cidade"),
+    cidadeTexto: texto("cidadeTexto").slice(0, 80),
     raioKm: texto("raioKm"),
   };
 }
@@ -58,6 +61,16 @@ export async function cadastrarFornecedor(_anterior: EstadoCadastro, formulario:
   if (!sessao?.claims?.sub) return { ok: false, mensagem: "Sua sessão expirou. Entre de novo para continuar.", valores };
 
   const d = dados.data;
+  // Qualquer município do Brasil (lista do IBGE). Na primeira vez, a cidade entra na tabela de cidades.
+  try {
+    if (!(await garantirCidade(d.cidade))) {
+      return { ok: false, mensagem: "Revise os campos destacados.", erros: { cidade: "Escolha a cidade na lista." }, valores };
+    }
+  } catch (erro) {
+    console.error("[fornecedor] falha ao registrar a cidade", d.cidade, erro);
+    return { ok: false, mensagem: "Não foi possível concluir o cadastro agora. Tente de novo.", valores };
+  }
+
   const { error } = await supabase.rpc("cadastrar_fornecedor", {
     p_pessoa: d.pessoa,
     p_nome_publico: d.nomePublico,

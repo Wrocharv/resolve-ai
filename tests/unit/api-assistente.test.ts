@@ -11,6 +11,7 @@ vi.mock("@/lib/ai", async (importOriginal) => {
 });
 
 const { IANaoConfiguradaError, IAIndisponivelError } = await import("@/lib/ai/types");
+const { emitirFicha } = await import("@/lib/ai/protecao");
 
 let ip = 0;
 function requisicao(corpo: unknown, novoIp = true) {
@@ -18,17 +19,21 @@ function requisicao(corpo: unknown, novoIp = true) {
   return new NextRequest("http://localhost/api/assistente", {
     method: "POST",
     headers: { "content-type": "application/json", "x-forwarded-for": `10.0.0.${ip}` },
-    body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
+    body: typeof corpo === "string" ? corpo : JSON.stringify({ ficha: emitirFicha(Date.now() - 5_000), ...(corpo as object) }),
   });
 }
 
-const corpoValido = { mensagens: [{ papel: "usuario", texto: "Preciso de um eletricista hoje" }] };
+// Texto diferente a cada teste: pedido igual vem do cache e não chamaria a IA.
+let n = 0;
+let corpoValido = { mensagens: [{ papel: "usuario", texto: "Preciso de um eletricista hoje" }] };
 
 describe("POST /api/assistente", () => {
   beforeEach(() => {
     interpretar.mockReset();
     obterProvedorIA.mockReset();
     obterProvedorIA.mockReturnValue({ nome: "teste", interpretar });
+    n += 1;
+    corpoValido = { mensagens: [{ papel: "usuario", texto: `Preciso de um eletricista hoje (${n})` }] };
   });
 
   async function POST(req: NextRequest) {
@@ -82,13 +87,38 @@ describe("POST /api/assistente", () => {
     expect(JSON.stringify(await resp.json())).not.toContain("segredo");
   });
 
-  it("limita a 10 mensagens por minuto por IP", async () => {
-    interpretar.mockResolvedValue({ demanda: demandaExemplo(), provedor: "t", modelo: "m", uso: {} });
+  it("limita a 6 mensagens por minuto por IP", async () => {
+    interpretar.mockImplementation(async () => ({ demanda: demandaExemplo(), provedor: "t", modelo: "m", uso: {} }));
     const mod = await import("@/app/api/assistente/route");
     ip += 1;
     const status: number[] = [];
-    for (let i = 0; i < 11; i++) status.push((await mod.POST(requisicao(corpoValido, false))).status);
-    expect(status.slice(0, 10).every((s) => s === 200)).toBe(true);
-    expect(status[10]).toBe(429);
+    for (let i = 0; i < 7; i++) {
+      const corpo = { mensagens: [{ papel: "usuario", texto: `Pedido ${n}-${i}` }] };
+      status.push((await mod.POST(requisicao(corpo, false))).status);
+    }
+    expect(status.slice(0, 6).every((s) => s === 200)).toBe(true);
+    expect(status[6]).toBe(429);
+  });
+
+  it("pedido repetido vem do cache, sem gastar IA de novo", async () => {
+    interpretar.mockResolvedValue({ demanda: demandaExemplo(), provedor: "t", modelo: "m", uso: {} });
+    expect((await POST(requisicao(corpoValido))).status).toBe(200);
+    expect((await POST(requisicao(corpoValido))).status).toBe(200);
+    expect(interpretar).toHaveBeenCalledTimes(1);
+  });
+
+  it("barra robô: sem ficha, ficha falsa, rápido demais ou campo isca preenchido", async () => {
+    const semFicha = new NextRequest("http://localhost/api/assistente", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": "10.9.0.1" },
+      body: JSON.stringify(corpoValido),
+    });
+    expect((await (await POST(semFicha)).json()).erro.codigo).toBe("ficha");
+    expect((await (await POST(requisicao({ ...corpoValido, ficha: "123.abc" }))).json()).erro.codigo).toBe("ficha");
+    const rapido = await POST(requisicao({ ...corpoValido, ficha: emitirFicha(Date.now()) }));
+    expect(rapido.status).toBe(429);
+    expect((await rapido.json()).erro.codigo).toBe("muito_rapido");
+    expect((await POST(requisicao({ ...corpoValido, site: "http://spam" }))).status).toBe(400);
+    expect(interpretar).not.toHaveBeenCalled();
   });
 });

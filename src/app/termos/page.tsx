@@ -42,7 +42,7 @@ export default function Termos() {
         lei, conforme a Política de Privacidade.
       </p>
       <h2>6. Contato</h2>
-      <p>Canal de contato a definir antes do lançamento.</p>
+      <p>Canal de contato: [A DEFINIR: e-mail ou canal de atendimento].</p>
     </DocumentoLegal>
   );
 }

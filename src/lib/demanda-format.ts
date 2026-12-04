@@ -1,5 +1,4 @@
 import type { Demanda, Pergunta } from "@/lib/ai/schema";
-import { completarLocal } from "@/lib/bairros-rio-verde";
 
 export const TIPO: Record<Demanda["tipo"], string> = {
   produto: "Produto",
@@ -60,7 +59,7 @@ export function montarRespostas(perguntas: Pergunta[], respostas: string[]) {
     .map((p, i) => {
       const r = respostas[i]?.trim();
       if (!r) return null;
-      return `${p.texto} Resposta: ${p.sobre_local ? completarLocal(r) : r}`;
+      return `${p.texto} Resposta: ${r}`;
     })
     .filter(Boolean)
     .join("\n");

@@ -21,7 +21,7 @@ export const perguntaSchema = z.object({
     ),
   sobre_local: z
     .boolean()
-    .describe("true quando a pergunta é sobre bairro, endereço ou local do atendimento."),
+    .describe("true quando a pergunta é sobre a cidade, o bairro ou o local do atendimento (a tela mostra o campo de cidade e depois o de bairro)."),
 });
 
 export const demandaSchema = z.object({
@@ -41,7 +41,7 @@ export const demandaSchema = z.object({
     .nullable()
     .describe("Em reais. Somente se o usuário informou. Nunca estimar aqui."),
   prazo: z.string().nullable().describe("Prazo desejado nas palavras do usuário."),
-  localizacao: z.string().nullable().describe("Cidade, bairro ou CEP, se informado."),
+  localizacao: z.string().nullable().describe("\"Bairro, Cidade - UF\" ou \"Cidade - UF\", só com o que foi informado. null se a cidade não foi dita."),
   modalidade: z.enum(MODALIDADES).nullable(),
   detalhes_tecnicos: z.array(z.string()).describe("Fatos técnicos informados pelo usuário ou vistos nas imagens."),
   preferencias: z.array(z.string()),
@@ -64,7 +64,7 @@ export const demandaSchema = z.object({
     })
     .nullable()
     .describe(
-      "Faixa aproximada, em reais, que esse serviço costuma custar no interior de Goiás, só como referência para o cliente. null quando não dá para estimar com segurança.",
+      "Faixa aproximada, em reais, que esse serviço costuma custar na cidade do pedido, só como referência para o cliente. null quando não dá para estimar com segurança.",
     ),
   observacao_seguranca: z
     .string()

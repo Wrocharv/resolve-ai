@@ -2,11 +2,11 @@
 
 import { Loader2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { CampoCidade, useCidades } from "@/components/campo-cidade";
 import { RAIOS_KM } from "@/lib/fornecedores/schema";
 import { cadastrarFornecedor, type EstadoCadastro } from "../actions";
 
 export type AreaComCategorias = { id: number; nome: string; categorias: { id: number; nome: string }[] };
-export type Cidade = { id: number; nome: string; uf: string };
 
 const inicial: EstadoCadastro = { ok: false, mensagem: null };
 const campo =
@@ -21,7 +21,21 @@ function Erro({ id, texto }: { id: string; texto?: string }) {
   );
 }
 
-export function FormularioFornecedor({ areas, cidades }: { areas: AreaComCategorias[]; cidades: Cidade[] }) {
+/** Cidade de qualquer lugar do Brasil, conferida na lista oficial do IBGE. Envia o código IBGE. */
+function CidadeOndeAtende({ inicial, erro }: { inicial: string; erro?: string }) {
+  const { indice } = useCidades();
+  const [texto, setTexto] = useState(inicial);
+  const r = indice && texto.trim() ? indice.lerRotulo(texto) : null;
+  const codigo = r?.tipo === "achou" ? String(r.municipio.id) : "";
+  return (
+    <>
+      <CampoCidade id="cidade" name="cidadeTexto" rotulo="Cidade onde atende" valor={texto} erroExterno={erro} aoMudar={(t) => setTexto(t)} />
+      <input type="hidden" name="cidade" value={codigo} />
+    </>
+  );
+}
+
+export function FormularioFornecedor({ areas }: { areas: AreaComCategorias[] }) {
   const [estado, acao, enviando] = useActionState(cadastrarFornecedor, inicial);
   const v = estado.valores;
   const e = estado.erros ?? {};
@@ -65,7 +79,7 @@ export function FormularioFornecedor({ areas, cidades }: { areas: AreaComCategor
             name="nomePublico"
             defaultValue={v?.nomePublico}
             maxLength={120}
-            placeholder={juridica ? "Ex.: Refrigeração Rio Verde" : "Ex.: João Eletricista"}
+            placeholder={juridica ? "Ex.: Refrigeração Bom Clima" : "Ex.: João Eletricista"}
             aria-invalid={!!e.nomePublico}
             aria-describedby="erro-nome"
             className={campo}
@@ -176,17 +190,7 @@ export function FormularioFornecedor({ areas, cidades }: { areas: AreaComCategor
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="cidade" className="text-sm font-medium">
-            Cidade onde atende
-          </label>
-          <select id="cidade" name="cidade" defaultValue={v?.cidade || String(cidades[0]?.id ?? "")} className={campo}>
-            {cidades.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome} - {c.uf}
-              </option>
-            ))}
-          </select>
-          <Erro id="erro-cidade" texto={e.cidade} />
+          <CidadeOndeAtende inicial={v?.cidadeTexto ?? ""} erro={e.cidade} />
         </div>
         <div>
           <label htmlFor="raioKm" className="text-sm font-medium">

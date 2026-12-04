@@ -21,7 +21,7 @@ export default function Inicio() {
           <div className="relative mx-auto w-full max-w-4xl px-4 pb-14 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-16">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-sm font-semibold text-primary">
               <MapPin className="h-4 w-4" aria-hidden="true" />
-              Em Rio Verde (GO)
+              Em todo o Brasil
             </p>
 
             <h1 className="mt-5 text-[3.4rem] font-extrabold leading-[1] tracking-tight sm:text-8xl">
@@ -86,7 +86,7 @@ export default function Inicio() {
           <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl bg-slate-900 p-7 text-white sm:flex-row sm:items-center sm:p-9 dark:bg-surface-muted">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight">É profissional ou tem uma loja?</h2>
-              <p className="mt-1 text-white/80">Receba pedidos de clientes de Rio Verde direto no seu celular.</p>
+              <p className="mt-1 text-white/80">Receba pedidos de clientes da sua cidade direto no seu celular.</p>
             </div>
             <Link
               href="/fornecedor"

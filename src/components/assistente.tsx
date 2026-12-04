@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { publicarSolicitacao } from "@/app/solicitacoes/actions";
 import type { Demanda, ImagemEntrada, MensagemEntrada, Pergunta } from "@/lib/ai/schema";
-import { BAIRROS_RIO_VERDE, CIDADE_PADRAO } from "@/lib/bairros-rio-verde";
+import { CampoCidade } from "@/components/campo-cidade";
+import { chamarAssistente, ID_CAMPO_ISCA, prepararFicha } from "@/components/chamar-assistente";
+import { CampoLocal } from "@/components/campo-local";
+import type { Municipio } from "@/lib/ibge/cidades";
 import { camposDaDemanda, montarRespostas, textoDoAssistente } from "@/lib/demanda-format";
 import { useEscrevendo } from "@/components/use-escrevendo";
 
@@ -111,6 +114,12 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
   const cartao = useRef<HTMLDivElement>(null);
   // true quando o pedido foi guardado para o cliente entrar na conta e ele acabou de voltar.
   const [voltouDoLogin, setVoltouDoLogin] = useState(false);
+  // Passou do limite sem login: mostra o link para entrar.
+  const [pedirLogin, setPedirLogin] = useState(false);
+
+  useEffect(() => {
+    prepararFicha();
+  }, []);
 
   useEffect(() => {
     // Só depois de montar sabemos se o navegador tem reconhecimento de voz
@@ -220,19 +229,17 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
     setCarregando(true);
     setErro(null);
     try {
-      const resp = await fetch("/api/assistente", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mensagens,
-          imagens: imagens.map(({ tipo, dados }) => ({ tipo, dados })),
-        }),
+      const resp = await chamarAssistente({
+        mensagens,
+        imagens: imagens.map(({ tipo, dados }) => ({ tipo, dados })),
       });
-      const corpo = await resp.json().catch(() => null);
+      const corpo = resp.corpo;
       if (!resp.ok || !corpo?.demanda) {
+        setPedirLogin(corpo?.erro?.codigo === "login_necessario");
         setErro(corpo?.erro?.mensagem ?? "Não foi possível falar com o assistente. Tente novamente.");
         return;
       }
+      setPedirLogin(false);
       const nova = corpo.demanda as Demanda;
       setDemanda(nova);
       setVoltouDoLogin(false);
@@ -282,6 +289,11 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
         <label htmlFor="pedido" className="sr-only">
           Descreva o que você precisa
         </label>
+        {/* Campo isca: invisível para pessoas; robô que preenche é barrado. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label htmlFor={ID_CAMPO_ISCA}>Site</label>
+          <input id={ID_CAMPO_ISCA} name="site" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </div>
         <textarea
           id="pedido"
           ref={campoTexto}
@@ -419,7 +431,17 @@ export function Assistente({ naCapa = false, destaque = false }: { naCapa?: bool
       {erro && (
         <div role="alert" className="flex items-start gap-2 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{erro}</span>
+          <span>
+            {erro}
+            {pedirLogin && (
+              <>
+                {" "}
+                <a href="/entrar?destino=/" className="font-semibold underline">
+                  Entrar na minha conta
+                </a>
+              </>
+            )}
+          </span>
         </div>
       )}
 
@@ -512,6 +534,8 @@ function BotaoPublicar({
   const [erro, setErro] = useState<string | null>(null);
   // null: ainda não sabemos se falta; string: o cliente precisa informar o WhatsApp.
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
+  // null: a cidade veio certa; objeto: o cliente precisa escolher a cidade na lista do IBGE.
+  const [cidade, setCidade] = useState<{ texto: string; municipio: Municipio | null; erro: string | null } | null>(null);
 
   function publicar() {
     setErro(null);
@@ -520,6 +544,7 @@ function BotaoPublicar({
         demanda,
         descricaoOriginal: descricaoDoHistorico(historico),
         ...(whatsapp !== null ? { whatsapp } : {}),
+        ...(cidade?.municipio ? { cidadeIbge: cidade.municipio.id } : {}),
       });
       if (r.ok) {
         try {
@@ -533,6 +558,10 @@ function BotaoPublicar({
           sessionStorage.setItem(CHAVE_PENDENTE, JSON.stringify({ demanda, historico } satisfies Pendente));
         } catch {}
         router.push("/entrar?destino=/&pedido=1");
+        return;
+      }
+      if (r.motivo === "cidade") {
+        setCidade((c) => ({ texto: c?.texto ?? "", municipio: null, erro: c ? r.mensagem : null }));
         return;
       }
       if (r.motivo === "whatsapp") {
@@ -561,6 +590,51 @@ function BotaoPublicar({
       {erro}
     </p>
   );
+
+  if (cidade !== null && !cidade.municipio) {
+    return (
+      <form
+        className="mt-5 rounded-2xl border-2 border-cta bg-surface-muted p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (cidade.municipio) publicar();
+        }}
+      >
+        <p className="text-sm font-bold uppercase tracking-wide text-accent">Falta só isso</p>
+        <p className="mt-1 text-lg font-bold">Em qual cidade é o pedido?</p>
+        <p className="mt-0.5 text-sm text-muted">Assim ele vai para os profissionais da sua cidade.</p>
+        <div className="mt-2">
+          <CampoCidade
+            rotulo="Cidade"
+            valor={cidade.texto}
+            autoFocus
+            erroExterno={cidade.erro}
+            aoMudar={(texto, municipio) => setCidade({ texto, municipio, erro: null })}
+          />
+        </div>
+        <button type="submit" disabled className={`mt-4 ${CLASSE_BOTAO_FINAL}`}>
+          Escolha a cidade da lista
+        </button>
+        {mensagemErro}
+      </form>
+    );
+  }
+
+  if (cidade?.municipio && whatsapp === null) {
+    return (
+      <div className="mt-5 rounded-2xl border-2 border-cta bg-surface-muted p-4">
+        <CampoCidade
+          rotulo="Cidade do pedido"
+          valor={cidade.texto}
+          aoMudar={(texto, municipio) => setCidade({ texto, municipio, erro: null })}
+        />
+        <button type="button" onClick={publicar} disabled={publicando} className={`mt-4 ${CLASSE_BOTAO_FINAL}`}>
+          {conteudoBotao}
+        </button>
+        {mensagemErro}
+      </div>
+    );
+  }
 
   if (whatsapp !== null) {
     return (
@@ -614,14 +688,18 @@ function PerguntasComResposta({
   setRespostas,
   carregando,
   aoResponder,
+  localConhecido,
 }: {
   perguntas: Pergunta[];
   respostas: string[];
   setRespostas: React.Dispatch<React.SetStateAction<string[]>>;
   carregando: boolean;
   aoResponder: (texto: string) => void;
+  localConhecido: string | null;
 }) {
   const algumaResposta = respostas.some((r) => r.trim());
+  // Cidade digitada que não está na lista do IBGE: não deixa seguir até corrigir.
+  const [cidadeInvalida, setCidadeInvalida] = useState(false);
 
   function definir(i: number, valor: string) {
     setRespostas((atuais) => atuais.map((r, j) => (j === i ? valor : r)));
@@ -629,7 +707,7 @@ function PerguntasComResposta({
 
   function enviarRespostas(e: React.FormEvent) {
     e.preventDefault();
-    if (!algumaResposta || carregando) return;
+    if (!algumaResposta || carregando || cidadeInvalida) return;
     aoResponder(montarRespostas(perguntas, respostas));
   }
 
@@ -645,10 +723,22 @@ function PerguntasComResposta({
           const id = `resposta-${i}`;
           return (
             <li key={`${i}-${p.texto}`}>
-              <label htmlFor={id} className="block font-medium">
+              <label htmlFor={p.sobre_local ? `${id}-cidade` : id} className="block font-medium">
                 {p.texto}
               </label>
 
+              {p.sobre_local ? (
+                <CampoLocal
+                  id={id}
+                  pergunta={p.texto}
+                  localConhecido={localConhecido}
+                  aoMudar={(local, invalida) => {
+                    definir(i, local);
+                    setCidadeInvalida(invalida);
+                  }}
+                />
+              ) : (
+              <>
               {p.opcoes.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={`Opções para: ${p.texto}`}>
                   {p.opcoes.map((op) => {
@@ -677,35 +767,23 @@ function PerguntasComResposta({
                 type="text"
                 value={respostas[i] ?? ""}
                 onChange={(e) => definir(i, e.target.value)}
-                list={p.sobre_local ? "bairros-rio-verde" : undefined}
                 autoComplete="off"
                 maxLength={500}
-                placeholder={
-                  p.sobre_local
-                    ? `Bairro em ${CIDADE_PADRAO} ou outra cidade`
-                    : p.opcoes.length > 0
-                      ? "Ou escreva sua resposta"
-                      : "Sua resposta"
-                }
+                placeholder={p.opcoes.length > 0 ? "Ou escreva sua resposta" : "Sua resposta"}
                 className="mt-2 block w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base text-foreground outline-none placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
+              </>
+              )}
             </li>
           );
         })}
       </ol>
 
-      {perguntas.some((p) => p.sobre_local) && (
-        <datalist id="bairros-rio-verde">
-          {BAIRROS_RIO_VERDE.map((b) => (
-            <option key={b} value={b} />
-          ))}
-        </datalist>
-      )}
 
       {/* Secundário de propósito: o destaque é do "Pular e enviar meu pedido", logo abaixo. */}
       <button
         type="submit"
-        disabled={!algumaResposta || carregando}
+        disabled={!algumaResposta || carregando || cidadeInvalida}
         className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-primary bg-surface px-5 font-bold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {carregando ? (
@@ -795,6 +873,7 @@ function CartaoDemanda({
           setRespostas={setRespostas}
           carregando={carregando}
           aoResponder={aoResponder}
+          localConhecido={demanda.localizacao}
         />
       ) : (
         <p className="mt-5 font-semibold">Está tudo certo? Então é só enviar.</p>

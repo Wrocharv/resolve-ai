@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
   IAIndisponivelError,
@@ -7,9 +7,20 @@ import {
   obterProvedorIA,
 } from "@/lib/ai";
 import { pedidoAssistenteSchema } from "@/lib/ai/schema";
+import {
+  chaveCache,
+  conferirFicha,
+  gravarCache,
+  lerCache,
+  podeUsarIA,
+  registrarUso,
+  type Quem,
+} from "@/lib/ai/protecao";
 import { criarLimitador } from "@/lib/rate-limit";
+import { criarClienteServidor } from "@/lib/supabase/server";
 
-const limitar = criarLimitador({ limite: 10, janelaMs: 60_000 });
+// Primeira barreira, por servidor: rajada de mensagens do mesmo IP.
+const limitar = criarLimitador({ limite: 6, janelaMs: 60_000 });
 const MAX_CORPO_BYTES = 20 * 1024 * 1024;
 
 function erro(status: number, codigo: string, mensagem: string, headers?: HeadersInit) {
@@ -18,6 +29,25 @@ function erro(status: number, codigo: string, mensagem: string, headers?: Header
 
 function ipDoCliente(req: NextRequest) {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+}
+
+/** Grava o uso depois de responder, sem atrasar o cliente (fora de uma requisição, roda na hora). */
+function depois(tarefa: () => Promise<unknown>) {
+  try {
+    after(tarefa);
+  } catch {
+    void tarefa();
+  }
+}
+
+async function usuarioLogado() {
+  try {
+    const supabase = await criarClienteServidor();
+    const { data } = (await supabase?.auth.getClaims()) ?? { data: null };
+    return (data?.claims?.sub as string | undefined) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -40,6 +70,18 @@ export async function POST(req: NextRequest) {
     return erro(400, "json_invalido", "Não foi possível ler a mensagem enviada.");
   }
 
+  // Anti-robô: campo isca (pessoa não vê, robô preenche) e ficha com tempo mínimo desde que a tela abriu.
+  const extra = (corpo && typeof corpo === "object" ? corpo : {}) as { site?: unknown; ficha?: unknown };
+  if (typeof extra.site === "string" && extra.site.trim()) {
+    return erro(400, "entrada_invalida", "Confira a mensagem e as imagens enviadas.");
+  }
+  const ficha = conferirFicha(extra.ficha);
+  if (!ficha.ok) {
+    return ficha.motivo === "cedo"
+      ? erro(429, "muito_rapido", "Aguarde um instante e envie de novo.", { "Retry-After": "2" })
+      : erro(400, "ficha", "A página ficou aberta muito tempo. Atualize a página e tente de novo.");
+  }
+
   const pedido = pedidoAssistenteSchema.safeParse(corpo);
   if (!pedido.success) {
     return NextResponse.json(
@@ -54,9 +96,29 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Mesmo pedido de novo (ex.: clique duplo, robô repetindo): devolve a resposta guardada, sem gastar IA.
+  const chave = chaveCache(pedido.data);
+  const guardada = lerCache(chave);
+  if (guardada) return NextResponse.json({ demanda: guardada });
+
+  const quem: Quem = { usuarioId: await usuarioLogado(), ip: ipDoCliente(req) };
+  const decisao = await podeUsarIA(quem);
+  if (!decisao.ok) {
+    return erro(429, decisao.motivo === "limite_ip" ? "login_necessario" : decisao.motivo, decisao.mensagem);
+  }
+
   try {
     const provedor = obterProvedorIA();
     const resultado = await provedor.interpretar(pedido.data);
+    gravarCache(chave, resultado.demanda);
+    depois(() =>
+      registrarUso(quem, {
+        provedor: resultado.provedor,
+        modelo: resultado.modelo,
+        tokensEntrada: resultado.uso?.tokensEntrada ?? 0,
+        tokensSaida: resultado.uso?.tokensSaida ?? 0,
+      }),
+    );
     return NextResponse.json({ demanda: resultado.demanda });
   } catch (e) {
     if (e instanceof IANaoConfiguradaError) {

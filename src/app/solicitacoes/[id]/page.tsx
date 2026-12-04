@@ -71,7 +71,7 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
   };
   const relacao = s.cities as unknown as { nome: string } | { nome: string }[] | null;
   const cidade = Array.isArray(relacao) ? relacao[0]?.nome : relacao?.nome;
-  // Cidade que o cliente pediu e que ainda não tem fornecedores: nunca mostrar como se fosse Rio Verde.
+  // Pedido antigo, gravado sem cidade: mostra a cidade que o cliente escreveu, nunca outra.
   const foraDaArea = cidadeForaDaArea(cidade, detalhes.localizacao_informada, atendidas);
   const cidadePedido = cidade ?? cidadeDoLocal(detalhes.localizacao_informada)?.nome ?? null;
   const linhas = [
@@ -138,7 +138,6 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
         status={s.status}
         cidade={cidadePedido}
         foraDaArea={foraDaArea}
-        atendidas={atendidas}
       />
     </article>
   );
@@ -238,14 +237,12 @@ async function Propostas({
   status,
   cidade,
   foraDaArea,
-  atendidas,
 }: {
   supabase: Cliente;
   solicitacaoId: string;
   status: string;
   cidade: string | null;
   foraDaArea: CidadeInformada | null;
-  atendidas: string[];
 }) {
   let dados: Awaited<ReturnType<typeof propostasDaSolicitacao>>;
   try {
@@ -269,9 +266,6 @@ async function Propostas({
       {foraDaArea && !propostas.length && (
         <p role="status" className="mt-2 rounded-xl border border-border p-3 text-sm">
           <strong>Ainda não temos fornecedores em {foraDaArea.nome}.</strong>{" "}
-          {atendidas.length
-            ? `Por enquanto o Resolve Aqui tem fornecedores cadastrados só em ${atendidas.join(", ")} (outra cidade). `
-            : ""}
           Seu pedido fica registrado e a nossa equipe vai procurar quem atenda em {foraDaArea.nome}.
         </p>
       )}

@@ -2,7 +2,7 @@
 
 **Você tem um problema. Nós encontramos a solução.**
 
-Plataforma brasileira de marketplace reverso com inteligência artificial: a pessoa diz o que precisa (texto, voz ou foto), a IA transforma o pedido numa demanda estruturada e fornecedores da região enviam propostas. Piloto em Rio Verde (GO).
+Plataforma brasileira de marketplace reverso com inteligência artificial: a pessoa diz o que precisa (texto, voz ou foto), a IA transforma o pedido numa demanda estruturada e fornecedores da região enviam propostas. Atende qualquer cidade do Brasil (lista oficial do IBGE).
 
 Arquitetura e plano completo: [documento de arquitetura e plano do MVP](https://claude.ai/artifact/5jL4ragntgqPr4g9NdDCW8). Andamento: [docs/progresso.md](docs/progresso.md).
 

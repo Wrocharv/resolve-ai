@@ -146,6 +146,12 @@ vi.mock("next/server", () => ({ after: (f: () => unknown) => tarefasDepois.push(
 const buscaAutomatica = vi.fn();
 vi.mock("@/lib/convites/automatico", () => ({ buscarPrestadoresAoPublicar: (id: string) => buscaAutomatica(id) }));
 
+vi.mock("@/lib/supabase/servico", () => ({
+  // A cidade já existe e está ativa no banco: garantirCidade não grava nada.
+  criarClienteServico: () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 1, ativa: true }, error: null }) }) }) }),
+  }),
+}));
 const { publicarSolicitacao } = await import("@/app/solicitacoes/actions");
 
 describe("publicarSolicitacao", () => {
@@ -206,6 +212,37 @@ describe("publicarSolicitacao", () => {
     respostas.profiles = { data: null, error: null };
     expect(await publicarSolicitacao({ ...entrada, whatsapp: "(64) 99999-0002" })).toEqual({ ok: true, id: "req-1" });
     expect(atualizado[0]).toEqual({ telefone: "64999990002" });
+  });
+
+  it("liga o pedido ao código IBGE da cidade escrita (qualquer cidade do Brasil)", async () => {
+    const r = await publicarSolicitacao({ ...entrada, demanda: demandaExemplo({ localizacao: "Centro, Campinas - SP" }) });
+    expect(r).toEqual({ ok: true, id: "req-1" });
+    expect(inserido[0]).toMatchObject({ city_id: 3509502 });
+  });
+
+  it("pede a cidade quando o local não tem cidade, é ambíguo ou não existe no IBGE", async () => {
+    for (const [local, trecho] of [
+      [null, "Informe a cidade"],
+      ["Centro", "Informe a cidade"],
+      ["Bom Jesus", "mais de um estado"],
+      ["Cidade Inventada - GO", "IBGE"],
+    ] as const) {
+      const r = await publicarSolicitacao({ ...entrada, demanda: demandaExemplo({ localizacao: local }) });
+      expect(r).toMatchObject({ ok: false, motivo: "cidade" });
+      expect(r.ok ? "" : r.mensagem).toContain(trecho);
+    }
+    expect(inserido).toHaveLength(0);
+  });
+
+  it("usa a cidade escolhida na lista e mantém o bairro", async () => {
+    const r = await publicarSolicitacao({
+      ...entrada,
+      demanda: demandaExemplo({ localizacao: "Vila Nova, Bom Jesus" }),
+      cidadeIbge: 2201903,
+    });
+    expect(r).toEqual({ ok: true, id: "req-1" });
+    expect(inserido[0]).toMatchObject({ city_id: 2201903 });
+    expect((inserido[0] as { detalhes: { localizacao_informada: string } }).detalhes.localizacao_informada).toBe("Vila Nova, Bom Jesus - PI");
   });
 
   it("recusa WhatsApp inválido sem publicar", async () => {

@@ -30,7 +30,7 @@ async function Conteudo() {
     );
   }
   if (jaCadastrado) redirect("/fornecedor");
-  return <FormularioFornecedor areas={dados.areas} cidades={dados.cidades} />;
+  return <FormularioFornecedor areas={dados.areas} />;
 }
 
 export default function CadastroFornecedorPage() {

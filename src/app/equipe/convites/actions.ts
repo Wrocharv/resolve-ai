@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { painelConvites } from "@/lib/convites/dados";
 import { BuscaFalhouError, BuscaNaoConfiguradaError, buscarNoGoogle } from "@/lib/convites/google";
+import { ufDe } from "@/lib/ibge/servidor";
 import { cidadeDaBusca } from "@/lib/solicitacoes/local";
 import { criarClienteServico } from "@/lib/supabase/servico";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -52,7 +53,8 @@ export async function buscarPrestadores(entrada: { pedidoId: string; termo: stri
   let ondeBuscou = "";
   try {
     const local = pedido.cidade ? null : await localInformado(c.supabase, dados.data.pedidoId);
-    const onde = cidadeDaBusca(pedido, local);
+    const onde = cidadeDaBusca(pedido, local, ufDe);
+    if (!onde) return { ok: false, mensagem: "Este pedido não tem cidade. Confira o local com o cliente antes de buscar." };
     ondeBuscou = onde.cidade.split(",")[0];
     encontrados = await buscarNoGoogle({ termo: dados.data.termo, ...onde });
   } catch (erro) {

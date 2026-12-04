@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buscarPrestadoresAoPublicar } from "@/lib/convites/automatico";
 import { cidadeDaBusca, cidadeDoLocal, cidadeForaDaArea } from "@/lib/solicitacoes/local";
 import { encontrarCidade } from "@/lib/solicitacoes/mapear";
-import { completarLocal } from "@/lib/bairros-rio-verde";
+import { ufDe } from "@/lib/ibge/servidor";
 import { montarRespostas } from "@/lib/demanda-format";
 import { soDaCidade } from "@/lib/convites/ranking";
 import { buscarNoGoogle } from "@/lib/convites/google";
@@ -41,15 +41,27 @@ describe("encontrarCidade respeita a cidade escrita", () => {
 
 describe("cidadeDaBusca (Google Maps dos convites)", () => {
   it("pedido de Rio Verde busca em Rio Verde com o centro da cidade", () => {
-    expect(cidadeDaBusca(RV, "Centro, Rio Verde - GO")).toEqual({ cidade: "Rio Verde, GO", lat: -17.79, lng: -50.92 });
+    expect(cidadeDaBusca(RV, "Centro, Rio Verde - GO", ufDe)).toEqual({ cidade: "Rio Verde, GO", lat: -17.79, lng: -50.92 });
+  });
+
+  it("a UF vem do IBGE, não de um estado fixo", () => {
+    const goiania = { cidade: "Goiânia", cidade_lat: -16.68, cidade_lng: -49.25 };
+    expect(cidadeDaBusca(goiania, null, ufDe)?.cidade).toBe("Goiânia, GO");
+    const campinas = { cidade: "Campinas", cidade_lat: -22.9, cidade_lng: -47.06 };
+    expect(cidadeDaBusca(campinas, null, ufDe)?.cidade).toBe("Campinas, SP");
+    // Bom Jesus existe em 5 estados: vale a mais perto do centro gravado (Bom Jesus - PI).
+    const bomJesus = { cidade: "Bom Jesus", cidade_lat: -9.07, cidade_lng: -44.36 };
+    expect(cidadeDaBusca(bomJesus, null, ufDe)?.cidade).toBe("Bom Jesus, PI");
+    expect(cidadeDaBusca(SEM_CIDADE, "Centro, Curitiba", ufDe)?.cidade).toBe("Curitiba, PR");
   });
 
   it("pedido de Quirinópolis busca em Quirinópolis, sem coordenadas de Rio Verde", () => {
-    expect(cidadeDaBusca(SEM_CIDADE, "Quirinópolis - GO")).toEqual({ cidade: "Quirinópolis, GO", lat: null, lng: null });
+    expect(cidadeDaBusca(SEM_CIDADE, "Quirinópolis - GO", ufDe)).toEqual({ cidade: "Quirinópolis, GO", lat: null, lng: null });
   });
 
-  it("sem cidade nenhuma, fica a cidade padrão do piloto", () => {
-    expect(cidadeDaBusca(SEM_CIDADE, null).cidade).toBe("Rio Verde, GO");
+  it("sem cidade nenhuma, não busca (nada de cidade padrão)", () => {
+    expect(cidadeDaBusca(SEM_CIDADE, null, ufDe)).toBeNull();
+    expect(cidadeDaBusca(SEM_CIDADE, "Centro", ufDe)).toBeNull();
   });
 });
 
@@ -86,24 +98,11 @@ describe("busca automática ao publicar um pedido de outra cidade", () => {
   });
 });
 
-describe("resposta do campo de bairro (causa real do defeito de 03/12)", () => {
-  it("cidade digitada no campo do bairro não ganha ', Rio Verde - GO'", () => {
-    expect(completarLocal("Quirinópolis")).toBe("Quirinópolis");
-    expect(completarLocal("quirinopolis")).toBe("quirinopolis");
-    expect(completarLocal("Centro de Quirinópolis")).toBe("Centro de Quirinópolis");
-    expect(completarLocal("Quirinópolis GO")).toBe("Quirinópolis GO");
-  });
-
-  it("bairro da lista de Rio Verde continua completado", () => {
-    expect(completarLocal("Centro")).toBe("Centro, Rio Verde - GO");
-    expect(completarLocal("  vila amalia ")).toBe("vila amalia, Rio Verde - GO");
-    expect(completarLocal("Setor Morada do Sol")).toBe("Setor Morada do Sol, Rio Verde - GO");
-  });
-
-  it("o texto enviado à IA leva Quirinópolis sem Rio Verde", () => {
-    const perguntas = [{ texto: "Em qual bairro de Rio Verde?", opcoes: [], sobre_local: true }];
-    expect(montarRespostas(perguntas, ["Quirinópolis"])).toBe("Em qual bairro de Rio Verde? Resposta: Quirinópolis");
-    expect(montarRespostas(perguntas, ["Centro"])).toBe("Em qual bairro de Rio Verde? Resposta: Centro, Rio Verde - GO");
+describe("resposta do campo de local (cidade e depois bairro)", () => {
+  it("o texto enviado à IA leva a cidade escolhida, sem Rio Verde", () => {
+    const perguntas = [{ texto: "Em qual cidade e bairro é o pedido?", opcoes: [], sobre_local: true }];
+    expect(montarRespostas(perguntas, ["Quirinópolis - GO"])).toBe("Em qual cidade e bairro é o pedido? Resposta: Quirinópolis - GO");
+    expect(montarRespostas(perguntas, ["Centro, Goiânia - GO"])).toBe("Em qual cidade e bairro é o pedido? Resposta: Centro, Goiânia - GO");
   });
 });
 

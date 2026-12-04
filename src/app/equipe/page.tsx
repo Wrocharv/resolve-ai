@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Cabecalho } from "@/components/cabecalho";
+import { usoDeHoje } from "@/lib/ai/protecao";
 import { painelConvites } from "@/lib/convites/dados";
 import { painelFornecedores, painelTaxas } from "@/lib/equipe/dados";
 import { reais } from "@/lib/propostas/formato";
@@ -33,6 +34,10 @@ async function Resumo() {
     );
   }
   const totalPendente = pendentes.reduce((s, t) => s + t.valor, 0);
+  const ia = await usoDeHoje().catch((erro) => {
+    console.error("[equipe] falha ao ler o uso da IA", erro);
+    return null;
+  });
 
   const cartoes = [
     {
@@ -66,6 +71,19 @@ async function Resumo() {
         Você está como <strong>{acesso.papel === "admin" ? "administrador" : "moderador"}</strong>.
         {acesso.papel === "moderador" && " Você analisa cadastros; só administradores alteram taxas."}
       </p>
+      {ia && (
+        <p
+          role={ia.alerta ? "alert" : undefined}
+          className={`rounded-2xl px-4 py-3 text-sm ${ia.alerta ? "bg-warning-soft font-semibold text-warning" : "bg-surface-muted text-muted"}`}
+        >
+          Assistente de IA hoje: {ia.total} de {ia.limite} usos
+          {ia.total >= ia.limite
+            ? " — limite atingido, o assistente volta à meia-noite."
+            : ia.alerta
+              ? " — perto do limite do dia."
+              : "."}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {cartoes.map(({ href, Icone, titulo, numero, texto }) => (
           <Link
