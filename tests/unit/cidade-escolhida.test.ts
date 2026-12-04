@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { buscarPrestadoresAoPublicar } from "@/lib/convites/automatico";
 import { cidadeDaBusca, cidadeDoLocal, cidadeForaDaArea } from "@/lib/solicitacoes/local";
 import { encontrarCidade } from "@/lib/solicitacoes/mapear";
+import { completarLocal } from "@/lib/bairros-rio-verde";
+import { montarRespostas } from "@/lib/demanda-format";
+import { soDaCidade } from "@/lib/convites/ranking";
+import { buscarNoGoogle } from "@/lib/convites/google";
 
 const CIDADES = [{ id: 5218805, nome: "Rio Verde" }];
 const RV = { cidade: "Rio Verde", cidade_lat: -17.79, cidade_lng: -50.92 };
@@ -79,5 +83,56 @@ describe("busca automática ao publicar um pedido de outra cidade", () => {
     expect(r).toEqual({ feito: true, encontrados: 0 });
     expect(buscar).toHaveBeenCalledWith({ termo: "loja de tintas", cidade: "Quirinópolis, GO", lat: null, lng: null });
     vi.unstubAllEnvs();
+  });
+});
+
+describe("resposta do campo de bairro (causa real do defeito de 03/12)", () => {
+  it("cidade digitada no campo do bairro não ganha ', Rio Verde - GO'", () => {
+    expect(completarLocal("Quirinópolis")).toBe("Quirinópolis");
+    expect(completarLocal("quirinopolis")).toBe("quirinopolis");
+    expect(completarLocal("Centro de Quirinópolis")).toBe("Centro de Quirinópolis");
+    expect(completarLocal("Quirinópolis GO")).toBe("Quirinópolis GO");
+  });
+
+  it("bairro da lista de Rio Verde continua completado", () => {
+    expect(completarLocal("Centro")).toBe("Centro, Rio Verde - GO");
+    expect(completarLocal("  vila amalia ")).toBe("vila amalia, Rio Verde - GO");
+    expect(completarLocal("Setor Morada do Sol")).toBe("Setor Morada do Sol, Rio Verde - GO");
+  });
+
+  it("o texto enviado à IA leva Quirinópolis sem Rio Verde", () => {
+    const perguntas = [{ texto: "Em qual bairro de Rio Verde?", opcoes: [], sobre_local: true }];
+    expect(montarRespostas(perguntas, ["Quirinópolis"])).toBe("Em qual bairro de Rio Verde? Resposta: Quirinópolis");
+    expect(montarRespostas(perguntas, ["Centro"])).toBe("Em qual bairro de Rio Verde? Resposta: Centro, Rio Verde - GO");
+  });
+});
+
+describe("soDaCidade (resultado do Google só da cidade pedida)", () => {
+  const lugar = (id: string, endereco: string) => ({ id, formattedAddress: endereco });
+  const lugares = [
+    lugar("q1", "Av. Brasil, 100 - Centro, Quirinópolis - GO, 75860-000, Brasil"),
+    lugar("r1", "R. Augusta, 50 - Centro, Rio Verde - GO, 75901-000, Brasil"),
+    lugar("q2", "Rua 10, Quirinopolis - GO"),
+    lugar("s1", "Santa Helena de Goiás - GO"),
+  ];
+
+  it("Quirinópolis fica só com endereços de Quirinópolis", () => {
+    expect(soDaCidade(lugares, "Quirinópolis").map((l) => l.id)).toEqual(["q1", "q2"]);
+  });
+
+  it("Rio Verde fica só com Rio Verde", () => {
+    expect(soDaCidade(lugares, "Rio Verde").map((l) => l.id)).toEqual(["r1"]);
+  });
+
+  it("buscarNoGoogle devolve vazio quando o Google só traz outra cidade", async () => {
+    const f = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          places: [{ id: "r1", formattedAddress: "Rio Verde - GO", internationalPhoneNumber: "+55 64 99999-0001" }],
+        }),
+      ),
+    );
+    const r = await buscarNoGoogle({ termo: "loja de tintas", cidade: "Quirinópolis, GO", lat: null, lng: null }, { chave: "k", fetch: f as never });
+    expect(r).toEqual([]);
   });
 });

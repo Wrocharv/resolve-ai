@@ -49,9 +49,12 @@ export async function buscarPrestadores(entrada: { pedidoId: string; termo: stri
   if (!pedido) return { ok: false, mensagem: "Este pedido não está mais aberto." };
 
   let encontrados;
+  let ondeBuscou = "";
   try {
     const local = pedido.cidade ? null : await localInformado(c.supabase, dados.data.pedidoId);
-    encontrados = await buscarNoGoogle({ termo: dados.data.termo, ...cidadeDaBusca(pedido, local) });
+    const onde = cidadeDaBusca(pedido, local);
+    ondeBuscou = onde.cidade.split(",")[0];
+    encontrados = await buscarNoGoogle({ termo: dados.data.termo, ...onde });
   } catch (erro) {
     if (erro instanceof BuscaNaoConfiguradaError) {
       return { ok: false, mensagem: "A busca no Google Maps ainda não foi ligada. Falta salvar a chave do Google." };
@@ -75,7 +78,7 @@ export async function buscarPrestadores(entrada: { pedidoId: string; termo: stri
     ok: true,
     mensagem: encontrados.length
       ? `${encontrados.length} com telefone encontrados (${total} na lista deste pedido).`
-      : "O Google não trouxe ninguém com telefone. Tente outras palavras.",
+      : `O Google não trouxe ninguém com telefone em ${ondeBuscou}. Tente outras palavras.`,
   };
 }
 

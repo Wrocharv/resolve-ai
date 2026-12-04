@@ -33,12 +33,24 @@ export const BAIRROS_RIO_VERDE = [
   "Vila Santo Antônio",
 ];
 
+function semAcento(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const BAIRROS_CONHECIDOS = new Set(BAIRROS_RIO_VERDE.map(semAcento));
+
 /**
- * "Centro" vira "Centro, Rio Verde - GO". Se a resposta já cita uma cidade
- * (tem vírgula, traço ou "Rio Verde"), fica como o cliente escreveu.
+ * "Centro" vira "Centro, Rio Verde - GO", mas só quando a resposta é um bairro da lista de Rio Verde.
+ * Qualquer outra resposta ("Quirinópolis", "Centro de Quirinópolis") fica como o cliente escreveu:
+ * antes, "Quirinópolis" virava "Quirinópolis, Rio Verde - GO" e o pedido ia para Rio Verde.
  */
 export function completarLocal(resposta: string) {
   const r = resposta.trim();
-  if (!r || /rio verde/i.test(r) || /,|\s-\s/.test(r)) return r;
+  if (!r || !BAIRROS_CONHECIDOS.has(semAcento(r))) return r;
   return `${r}, ${CIDADE_PADRAO}`;
 }

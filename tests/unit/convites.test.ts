@@ -21,6 +21,7 @@ function lugar(id: string, extra: Partial<LugarGoogle> = {}): LugarGoogle {
     id,
     displayName: { text: `Prestador ${id}` },
     internationalPhoneNumber: "+55 64 99999-0001",
+    formattedAddress: "R. Exemplo, 1 - Centro, Rio Verde - GO, 75901-000, Brasil",
     location: CENTRO,
     ...extra,
   };

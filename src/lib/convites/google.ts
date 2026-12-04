@@ -1,5 +1,5 @@
 import "server-only";
-import { escolherPrestadores, type LugarGoogle } from "./ranking";
+import { escolherPrestadores, soDaCidade, type LugarGoogle } from "./ranking";
 
 /**
  * Busca prestadores no Google Maps (Places API "Text Search", versão nova).
@@ -64,5 +64,7 @@ export async function buscarNoGoogle(
     throw new BuscaFalhouError("O Google não respondeu agora. Tente de novo.");
   }
   const dados = (await resposta.json()) as { places?: LugarGoogle[] };
-  return escolherPrestadores(dados.places ?? [], centro);
+  // Só quem está na cidade pedida: o Google mistura cidades vizinhas quando a cidade tem poucas lojas.
+  const nomeCidade = entrada.cidade.split(",")[0];
+  return escolherPrestadores(soDaCidade(dados.places ?? [], nomeCidade), centro);
 }

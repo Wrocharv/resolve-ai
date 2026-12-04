@@ -71,6 +71,25 @@ export function escolherPrestadores(
     .slice(0, MAXIMO_PRESTADORES);
 }
 
+function semAcento(texto: string) {
+  return ` ${texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+}
+
+/**
+ * Fica só com os lugares cujo endereço do Google cita a cidade pedida.
+ * Sem isso, "loja de tintas em Quirinópolis" trazia lojas de Rio Verde e de outras cidades.
+ */
+export function soDaCidade(lugares: LugarGoogle[], cidade: string) {
+  const alvo = semAcento(cidade);
+  if (!alvo.trim()) return lugares;
+  return lugares.filter((l) => l.formattedAddress && semAcento(l.formattedAddress).includes(alvo));
+}
+
 /** Celular brasileiro: 55 + DDD + 9 dígitos começando com 9. Fixo não tem WhatsApp, quase sempre. */
 export function pareceCelular(telefone: string) {
   return /^55\d{2}9\d{8}$/.test(telefone);
