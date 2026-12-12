@@ -127,7 +127,7 @@ export default function Inicio() {
             <ul className="mb-6 mt-5 flex flex-col gap-2.5 font-semibold sm:flex-row sm:gap-6">
               <li className="inline-flex items-center gap-2">
                 <BadgeCheck className="h-5 w-5 shrink-0 text-cta" aria-hidden="true" />
-                Cadastro gratuito
+                Cadastro grátis. Só paga quando fizer negócio.
               </li>
               <li className="inline-flex items-center gap-2">
                 <BadgeCheck className="h-5 w-5 shrink-0 text-cta" aria-hidden="true" />
@@ -152,6 +152,10 @@ export default function Inicio() {
               Quero ser parceiro: cadastro grátis
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
+            <p className="mt-3 text-sm text-white/80">
+              Cadastro grátis. Só paga quando fizer negócio: a taxa de contato só é cobrada quando o cliente
+              aceita a sua proposta.
+            </p>
           </div>
         </section>
       </main>
