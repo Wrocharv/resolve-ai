@@ -1,3 +1,4 @@
+import { ArrowRight, Wrench } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { sair } from "@/app/entrar/actions";
@@ -6,6 +7,24 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { configSupabase } from "@/lib/supabase/config";
 import { papelNaEquipe } from "@/lib/equipe/dados";
 import { criarClienteServidor, usuarioAtual } from "@/lib/supabase/server";
+
+/** Endereço fixo do cadastro de prestador (vai no QR do banner: não mudar). */
+export const CADASTRO_PRESTADOR = "/fornecedor/cadastro";
+
+/** Faixa do celular, fixa no topo junto com o cabeçalho; só para quem não entrou na conta. */
+async function BarraPrestador() {
+  if (await usuarioAtual()) return null;
+  return (
+    <Link
+      href={CADASTRO_PRESTADOR}
+      className="flex items-center justify-center gap-2 bg-cta px-4 py-2 text-sm font-bold text-cta-foreground hover:bg-cta-hover sm:hidden"
+    >
+      <Wrench className="h-4 w-4" aria-hidden="true" />
+      Seja parceiro: cadastro grátis
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </Link>
+  );
+}
 
 async function MenuConta() {
   const usuario = await usuarioAtual();
@@ -20,7 +39,14 @@ async function MenuConta() {
   if (!usuario) {
     return (
       <>
-        {fornecedor()}
+        {/* Botão do prestador: no computador fica aqui no menu; no celular vira a faixa logo abaixo (BarraPrestador). */}
+        <Link
+          href={CADASTRO_PRESTADOR}
+          className="mr-1 hidden items-center gap-1.5 rounded-full bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground hover:bg-cta-hover sm:inline-flex"
+        >
+          <Wrench className="h-4 w-4" aria-hidden="true" />
+          Seja parceiro: cadastro grátis
+        </Link>
         <Link
           href="/entrar"
           className="item-entrar rounded-full bg-primary px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-primary-hover sm:px-4"
@@ -87,6 +113,11 @@ export function Cabecalho({ capa = false }: { capa?: boolean }) {
           <ThemeToggle />
         </nav>
       </div>
+      {configSupabase() && (
+        <Suspense fallback={null}>
+          <BarraPrestador />
+        </Suspense>
+      )}
     </header>
   );
 }
