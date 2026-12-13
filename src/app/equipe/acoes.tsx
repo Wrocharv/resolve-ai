@@ -5,19 +5,21 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { atualizarTaxa, definirSituacaoFornecedor, type ResultadoEquipe } from "./actions";
 
-type Opcao = {
+export type Opcao = {
   rotulo: string;
   /** Texto do campo, quando a ação pede um (motivo ou referência). */
   campo?: { rotulo: string; obrigatorio: boolean; ajuda?: string };
   confirmar: string;
   aviso: string;
   executar: (texto: string) => Promise<ResultadoEquipe>;
+  /** Botão em vermelho (ação que esconde ou apaga). */
+  perigo?: boolean;
   destaque?: boolean;
 };
 
 const botao = "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60";
 
-function Acoes({ opcoes }: { opcoes: Opcao[] }) {
+export function Acoes({ opcoes }: { opcoes: Opcao[] }) {
   const [aberta, setAberta] = useState<Opcao | null>(null);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -36,7 +38,7 @@ function Acoes({ opcoes }: { opcoes: Opcao[] }) {
               setTexto("");
               setErro(null);
             }}
-            className={`${botao} ${o.destaque ? "bg-cta text-cta-foreground hover:bg-cta-hover" : "border border-border hover:bg-surface-muted"}`}
+            className={`${botao} ${o.destaque ? "bg-cta text-cta-foreground hover:bg-cta-hover" : o.perigo ? "border border-danger text-danger hover:bg-danger-soft" : "border border-border hover:bg-surface-muted"}`}
           >
             {o.rotulo}
           </button>
@@ -83,7 +85,7 @@ function Acoes({ opcoes }: { opcoes: Opcao[] }) {
               } else setErro(r.mensagem);
             })
           }
-          className={`${botao} bg-cta text-cta-foreground hover:bg-cta-hover`}
+          className={`${botao} ${aberta.perigo ? "bg-danger text-white hover:opacity-90" : "bg-cta text-cta-foreground hover:bg-cta-hover"}`}
         >
           {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {aberta.confirmar}
