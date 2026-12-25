@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Megaphone, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, ClipboardList, Megaphone, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -6,6 +6,7 @@ import { Cabecalho } from "@/components/cabecalho";
 import { usoDeHoje } from "@/lib/ai/protecao";
 import { painelConvites } from "@/lib/convites/dados";
 import { painelFornecedores, painelTaxas } from "@/lib/equipe/dados";
+import { pedidosDaEquipe } from "@/lib/equipe/pedidos-dados";
 import { reais } from "@/lib/propostas/formato";
 import { acessoEquipe } from "./acesso";
 
@@ -15,13 +16,15 @@ async function Resumo() {
   const acesso = await acessoEquipe("/equipe");
   if ("aviso" in acesso) return acesso.aviso;
 
-  let emAnalise: number, pendentes: { valor: number }[], semBusca: number;
+  let emAnalise: number, pendentes: { valor: number }[], semBusca: number, abertos: number;
   try {
-    const [f, t, c] = await Promise.all([
+    const [f, t, c, p] = await Promise.all([
       painelFornecedores(acesso.supabase, "em_analise"),
       painelTaxas(acesso.supabase, "pendente"),
       painelConvites(acesso.supabase),
+      pedidosDaEquipe(),
     ]);
+    abertos = p.filter((x) => x.situacao === "aberto").length;
     emAnalise = f.length;
     pendentes = t;
     semBusca = c.filter((p) => !p.buscado_em).length;
@@ -40,6 +43,13 @@ async function Resumo() {
   });
 
   const cartoes = [
+    {
+      href: "/equipe/pedidos",
+      Icone: ClipboardList,
+      titulo: "Pedidos",
+      numero: abertos,
+      texto: (abertos === 1 ? "pedido aberto" : "pedidos abertos") + ". Resolver ou apagar",
+    },
     {
       href: "/equipe/convites",
       Icone: Megaphone,
