@@ -29,6 +29,10 @@ async function Lista() {
     );
   }
 
+  // Pedido que fechou sem o fornecedor ter mandado proposta (ex.: apagado pela equipe por ser teste) não precisa
+  // ficar na lista como "Encerrada": só confunde. Com proposta enviada, continua aparecendo.
+  lista = lista.filter((o) => o.pedido_aberto || o.proposta_id != null || o.status === "respondida");
+
   if (!lista.length) {
     return (
       <div className="rounded-3xl border border-dashed border-border p-8 text-center">

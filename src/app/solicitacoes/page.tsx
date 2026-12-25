@@ -21,6 +21,8 @@ async function Lista() {
   const { data: lista, error } = await supabase
     .from("requests")
     .select("id, resumo, status, categoria_sugerida, created_at")
+    // Pedido apagado pela equipe (teste, engano) não aparece na lista; continua no painel da equipe, aba Apagados.
+    .is("detalhes->arquivo", null)
     .order("created_at", { ascending: false })
     .limit(50);
 

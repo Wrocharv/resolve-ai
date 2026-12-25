@@ -115,6 +115,7 @@ export function lerFiltroPedido(valor: unknown): (typeof FILTROS_PEDIDO)[number]
 }
 
 export function passaNoFiltro(situacao: Situacao, filtro: (typeof FILTROS_PEDIDO)[number][0]) {
-  if (filtro === "todos") return true;
+  // "Todos" junta abertos e resolvidos; os apagados (teste, engano) ficam só na aba "Apagados".
+  if (filtro === "todos") return situacao !== "apagado";
   return situacao === filtro;
 }

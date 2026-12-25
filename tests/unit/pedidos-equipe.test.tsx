@@ -121,3 +121,14 @@ describe("botões do pedido no painel", () => {
     expect(screen.getByText("Tem proposta aceita.")).toBeInTheDocument();
   });
 });
+
+describe("abas da lista de pedidos", () => {
+  it("'Todos' não mostra os apagados; eles ficam só na aba Apagados", async () => {
+    const { passaNoFiltro } = await import("@/lib/equipe/pedidos");
+    expect(passaNoFiltro("aberto", "todos")).toBe(true);
+    expect(passaNoFiltro("resolvido", "todos")).toBe(true);
+    expect(passaNoFiltro("apagado", "todos")).toBe(false);
+    expect(passaNoFiltro("apagado", "apagado")).toBe(true);
+    expect(passaNoFiltro("apagado", "aberto")).toBe(false);
+  });
+});
