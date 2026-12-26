@@ -11,16 +11,19 @@ export function AcoesPedido({
   situacao,
   admin,
   bloqueioApagar,
+  somenteApagar = false,
 }: {
   pedidoId: string;
   resumo: string;
   situacao: Situacao;
   admin: boolean;
   bloqueioApagar: string | null;
+  /** Na tela do pedido: só apagar/restaurar (resolver fica no painel da equipe). */
+  somenteApagar?: boolean;
 }) {
   const opcoes: Opcao[] = [];
 
-  if (situacao === "aberto") {
+  if (!somenteApagar && situacao === "aberto") {
     opcoes.push({
       rotulo: "Marcar como atendido / resolvido",
       confirmar: "Sim, está resolvido",
@@ -29,7 +32,7 @@ export function AcoesPedido({
       destaque: true,
     });
   }
-  if (situacao === "resolvido") {
+  if (!somenteApagar && situacao === "resolvido") {
     opcoes.push({
       rotulo: "Reabrir pedido",
       confirmar: "Sim, reabrir",

@@ -7,6 +7,7 @@ import { Cabecalho } from "@/components/cabecalho";
 import { etapaParaCliente, fichaAtendimento } from "@/lib/atendimento/dados";
 import { resumoConvites } from "@/lib/convites/dados";
 import { papelNaEquipe } from "@/lib/equipe/dados";
+import type { StatusPedido } from "@/lib/equipe/pedidos";
 import { propostasDaSolicitacao } from "@/lib/propostas/dados";
 import { dataCurta, linkWhatsApp, reais, telefoneFormatado } from "@/lib/propostas/formato";
 import { destaques, ROTULO_PROPOSTA, textoPrazo } from "@/lib/propostas/schema";
@@ -14,6 +15,7 @@ import { cidadeDoLocal, cidadeForaDaArea, type CidadeInformada } from "@/lib/sol
 import { ROTULO_STATUS } from "@/lib/solicitacoes/rotulos";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { BotaoAceitar } from "./aceitar";
+import { AdminPedido } from "./admin-pedido";
 import { MeuContato } from "./meu-contato";
 import { PainelAtendimento } from "./painel-atendimento";
 
@@ -129,6 +131,13 @@ async function Detalhe({ params }: { params: PageProps<"/solicitacoes/[id]">["pa
           resumo={s.resumo}
           linkPedido={`${await origem()}/solicitacoes/${s.id}`}
           ficha={ficha}
+        />
+      )}
+
+      {daEquipe === "admin" && (
+        <AdminPedido
+          supabase={supabase}
+          pedido={{ id: s.id, resumo: s.resumo, status: s.status as StatusPedido, detalhes: s.detalhes }}
         />
       )}
 
